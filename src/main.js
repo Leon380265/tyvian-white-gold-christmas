@@ -5,11 +5,11 @@
  * 后续阶段的动画时间线、装饰、音乐、控制按钮在此挂载，不推翻本结构。
  */
 
-import { BASE_ROTATION_SPEED, QUALITY } from './config.js';
-import { readDeviceProfile } from './device.js';
-import { createStage } from './scene.js';
-import { createCoreTree } from './coreTree.js';
-import { createTimeline } from './timeline.js';
+import { BASE_ROTATION_SPEED, QUALITY } from './config.js?v=20261215h';
+import { readDeviceProfile } from './device.js?v=20261215h';
+import { createStage } from './scene.js?v=20261215h';
+import { createCoreTree } from './coreTree.js?v=20261215h';
+import { createTimeline } from './timeline.js?v=20261215h';
 
 const canvas = document.getElementById('scene-canvas');
 const fallback = document.getElementById('fallback');

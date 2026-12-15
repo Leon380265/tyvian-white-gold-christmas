@@ -2,7 +2,7 @@
  * 第三阶段模块一：线条生长（龙娘批准范围）。
  * 单一时钟、状态 = f(t) 纯函数，可 seek；后续模块在此扩展。
  */
-import { TIMELINE } from './config.js';
+import { TIMELINE } from './config.js?v=20261215h';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (v) => { const x = clamp01(v); return x * x * (3 - 2 * x); };

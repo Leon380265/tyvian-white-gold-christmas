@@ -11,8 +11,8 @@
  * 装饰归位、五角星磁吸、音乐、复杂运镜不在本阶段。
  */
 
-import * as THREE from '../lib/three.module.js';
-import { PALETTE, TREE, CORE_TREE, MATERIALS } from './config.js';
+import * as THREE from '../lib/three.module.js?v=20261215h';
+import { PALETTE, TREE, CORE_TREE, MATERIALS } from './config.js?v=20261215h';
 
 /** 固定种子伪随机（mulberry32），保证每次渲染一致、可验收复现 */
 function seededRandom(seed) {
@@ -297,9 +297,9 @@ function createStar() {
   const back = new THREE.Vector3(0, 0, -CORE_TREE.starDepth / 2);
   const positions = [];
   const shades = [];
-  const bright = new THREE.Color(0xfffdf4);
-  const mid = new THREE.Color(0xffe9b8);
-  const dark = new THREE.Color(0xffcf7d);
+  const bright = new THREE.Color(0xffffff);
+  const mid = new THREE.Color(0xeafbff);
+  const dark = new THREE.Color(0xa8e8ff);
   for (let i = 0; i < 10; i += 1) {
     const a = rim[i];
     const b = rim[(i + 1) % 10];
@@ -318,10 +318,11 @@ function createStar() {
     geometry,
     new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      metalness: 0.15,
-      roughness: 0.35,
-      emissive: PALETTE.whiteGold,
-      emissiveIntensity: 1.1,
+      metalness: 0.0,
+      roughness: 0.22,
+      emissive: 0xa8e8ff,
+      emissiveIntensity: 1.65,
+      toneMapped: false,
       flatShading: true,
     }),
   );
