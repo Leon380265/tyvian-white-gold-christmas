@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <!-- 微信内置浏览器与移动端：禁止缩放、适配刘海屏安全区 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Tyvian · White Gold Christmas — 白金冰蓝 3D 圣诞树" />
+  <title>Merry Christmas · Tyvian</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+  <!--
+    无构建步骤：ES Modules + importmap。
+    Three.js 本地 vendored（lib/three.module.js），不依赖 CDN，
+    保证微信内置浏览器与弱网环境下核心场景优先加载。
+  -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./lib/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="stage" aria-label="白金冰蓝 3D 圣诞树">
+    <canvas id="scene-canvas"></canvas>
+
+    <!-- WebGL 不可用时的兜底文案：资源失败不能让整个网页崩溃 -->
+    <div id="fallback" hidden>
+      <p class="fallback-title">Merry Christmas</p>
+      <p class="fallback-text">May Your Christmas Be Filled With Light, Love &amp; Wonder.</p>
+      <p class="fallback-sign">Designed by Tyvian</p>
+    </div>
+
+    <!-- 仅 ?debug=1 时显示的阶段/性能标记，正式体验默认隐藏 -->
+    <div id="debug-badge" hidden></div>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
