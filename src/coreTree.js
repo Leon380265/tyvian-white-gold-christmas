@@ -11,8 +11,8 @@
  * 装饰归位、五角星磁吸、音乐、复杂运镜不在本阶段。
  */
 
-import * as THREE from '../lib/three.module.js?v=20261215r';
-import { PALETTE, TREE, CORE_TREE, MATERIALS } from './config.js?v=20261215r';
+import * as THREE from '../lib/three.module.js?v=20261215s';
+import { PALETTE, TREE, CORE_TREE, MATERIALS } from './config.js?v=20261215s';
 
 /** 固定种子伪随机（mulberry32），保证每次渲染一致、可验收复现 */
 function seededRandom(seed) {

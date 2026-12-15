@@ -5,15 +5,18 @@
  * 后续阶段的动画时间线、装饰、音乐、控制按钮在此挂载，不推翻本结构。
  */
 
-import { BASE_ROTATION_SPEED, QUALITY } from './config.js?v=20261215r';
-import { readDeviceProfile } from './device.js?v=20261215r';
-import { createStage } from './scene.js?v=20261215r';
-import { createCoreTree } from './coreTree.js?v=20261215r';
-import { createTimeline } from './timeline.js?v=20261215r';
+import { BASE_ROTATION_SPEED, QUALITY } from './config.js?v=20261215s';
+import { readDeviceProfile } from './device.js?v=20261215s';
+import { createStage } from './scene.js?v=20261215s';
+import { createCoreTree } from './coreTree.js?v=20261215s';
+import { createTimeline } from './timeline.js?v=20261215s';
 
 const canvas = document.getElementById('scene-canvas');
 const fallback = document.getElementById('fallback');
 const debugBadge = document.getElementById('debug-badge');
+const mainTitle = document.getElementById('main-title');
+const subTitle = document.getElementById('sub-title');
+const signEl = document.getElementById('sign');
 let paused = false;
 document.getElementById('pause-btn').addEventListener('click', (e) => {
   paused = !paused;

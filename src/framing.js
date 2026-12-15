@@ -3,8 +3,8 @@
  * scene.js 负责把算出的距离/FOV 应用到摄像机。
  */
 
-import { TREE, FRAMING } from './config.js?v=20261215r';
-import { isPortrait } from './device.js?v=20261215r';
+import { TREE, FRAMING } from './config.js?v=20261215s';
+import { isPortrait } from './device.js?v=20261215s';
 
 /**
  * 计算摄像机距离：让树体（含树顶星预留空间）占屏幕高度的指定比例，
