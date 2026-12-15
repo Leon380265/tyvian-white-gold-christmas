@@ -165,6 +165,20 @@ function boot() {
 
     if (seekT === null && !still && !profile.prefersReducedMotion) timelineT += delta;
     timeline.apply(timelineT);
+    // 细雪缓落 + 内部粒子呼吸微闪，动画更顺更活
+    if (!still && !profile.prefersReducedMotion) {
+      const snowPos = tree.parts.snow.geometry.attributes.position;
+      const speeds = tree.parts.snow.userData.speeds;
+      for (let i = 0; i < speeds.length; i += 1) {
+        let y = snowPos.getY(i) - speeds[i] * delta;
+        if (y < -7) y = 7;
+        snowPos.setY(i, y);
+        snowPos.setX(i, snowPos.getX(i) + Math.sin(now / 1600 + i) * delta * 0.08);
+      }
+      snowPos.needsUpdate = true;
+      tree.parts.innerParticles.material.opacity = 0.78 + Math.sin(now / 900) * 0.12;
+      tree.parts.starGlow.material.opacity = 0.3 + Math.sin(now / 1100) * 0.07;
+    }
     const interacting = pointers.size > 0 || now - view.lastInteract < 2500;
     if (!interacting) autoRot += rotationSpeed * delta;
     tree.group.rotation.y = autoRot + view.userRotY;

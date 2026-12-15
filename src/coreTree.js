@@ -297,9 +297,9 @@ function createStar() {
   const back = new THREE.Vector3(0, 0, -CORE_TREE.starDepth / 2);
   const positions = [];
   const shades = [];
-  const bright = new THREE.Color(0xf4f8ff);
-  const mid = new THREE.Color(0xd7e2ee);
-  const dark = new THREE.Color(0x93a7bd);
+  const bright = new THREE.Color(0xfff6dd);
+  const mid = new THREE.Color(0xf5e7c8);
+  const dark = new THREE.Color(0xd9bd8a);
   for (let i = 0; i < 10; i += 1) {
     const a = rim[i];
     const b = rim[(i + 1) % 10];
@@ -320,8 +320,8 @@ function createStar() {
       vertexColors: true,
       metalness: 0.55,
       roughness: 0.28,
-      emissive: PALETTE.platinum,
-      emissiveIntensity: 0.18,
+      emissive: PALETTE.whiteGold,
+      emissiveIntensity: 0.38,
       flatShading: true,
     }),
   );
@@ -498,6 +498,29 @@ function foliageShells(random) {
   }));
 }
 
+/** 细雪：全屏缓落雪花，循环下落（老大 2026-12-15 要求） */
+function snowfall(random, particleScale) {
+  const count = Math.round(900 * particleScale);
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i += 1) {
+    positions[i * 3] = (random() - 0.5) * 16;
+    positions[i * 3 + 1] = (random() - 0.5) * 14;
+    positions[i * 3 + 2] = (random() - 0.5) * 10 - 1;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const snow = new THREE.Points(geometry, new THREE.PointsMaterial({
+    color: 0xffffff,
+    size: 0.055,
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  }));
+  snow.userData.speeds = Float32Array.from({ length: count }, () => 0.25 + random() * 0.5);
+  return snow;
+}
+
 /** 悬挂装饰球 + 珠链：圣诞树的标志性挂饰，InstancedMesh 合批 */
 function ornaments(random, particleScale) {
   const group = new THREE.Group();
@@ -614,6 +637,8 @@ export function createCoreTree(particleScale = 1) {
   group.add(parts.innerParticles);
   parts.needles = needleClusters(sub(0x7777), particleScale);
   group.add(parts.needles);
+  parts.snow = snowfall(sub(0x9999), particleScale);
+  group.add(parts.snow);
   parts.dust = dust;
   group.add(dust);
 
