@@ -587,9 +587,11 @@ function ornaments(random, particleScale) {
     const size = THREE.MathUtils.lerp(0.13, 0.07, t) * (0.85 + random() * 0.4);
     matrix.compose(p, new THREE.Quaternion(), new THREE.Vector3(size, size, size));
     balls.setMatrixAt(i, matrix);
+    (balls.userData.targets ??= []).push({ p: p.clone(), size });
     balls.setColorAt(i, new THREE.Color(colors[i % colors.length]));
   }
   group.add(balls);
+  group.userData.balls = balls;
 
   const beadCount = Math.round(CORE_TREE.beadCount * particleScale);
   const beads = new THREE.InstancedMesh(
@@ -604,6 +606,7 @@ function ornaments(random, particleScale) {
     beads.setMatrixAt(i, matrix);
   }
   group.add(beads);
+  group.userData.beads = beads;
   return group;
 }
 

@@ -2,6 +2,7 @@
  * 第三阶段模块一：线条生长（龙娘批准范围）。
  * 单一时钟、状态 = f(t) 纯函数，可 seek；后续模块在此扩展。
  */
+import * as THREE from '../lib/three.module.js?v=20261215h';
 import { TIMELINE } from './config.js?v=20261215h';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -62,8 +63,27 @@ export function createTimeline(parts, star) {
     parts.innerParticles.geometry.setDrawRange(0, Math.floor(smooth((grow - 0.05) / 0.95) * innerTotal));
     parts.innerParticles.visible = grow > 0.05;
     const formed = t >= TIMELINE.growEnd;
-    parts.crystals.visible = formed;
-    parts.ornaments.visible = formed;
+    // 模块二装饰归位 9–15s：装饰球弧线错峰飞入，珠链逐颗亮起，冰晶淡入
+    const orn = clamp01((t - TIMELINE.growEnd) / 6);
+    parts.ornaments.visible = orn > 0;
+    if (orn > 0) {
+      const balls = parts.ornaments.userData.balls;
+      const matrix = new THREE.Matrix4();
+      balls.userData.targets.forEach((target, i) => {
+        const local = smooth((orn - (i / balls.userData.targets.length) * 0.55) / 0.45);
+        const from = target.p.clone().multiplyScalar(2.4); from.y += 2.2;
+        const pos = from.lerp(target.p, local);
+        pos.y += Math.sin(local * Math.PI) * 0.55;
+        const scale = target.size * (0.4 + local * 0.6);
+        matrix.compose(pos, new THREE.Quaternion(), new THREE.Vector3(scale, scale, scale));
+        balls.setMatrixAt(i, matrix);
+      });
+      balls.instanceMatrix.needsUpdate = true;
+      const beads = parts.ornaments.userData.beads;
+      beads.count = Math.floor(smooth((orn - 0.25) / 0.75) * beads.instanceMatrix.count);
+    }
+    parts.crystals.visible = orn > 0.2;
+    if (parts.crystals.material) parts.crystals.material.opacity = 0.55 * smooth((orn - 0.2) / 0.8);
     parts.dust.visible = grow > 0.5;
     star.visible = formed;
     parts.starGlow.visible = formed;
