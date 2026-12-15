@@ -98,7 +98,6 @@ function boot() {
       0.15 + distance * Math.cos(view.phi),
       distance * sinPhi * Math.cos(view.theta),
     );
-    stage.camera.up.set(0, view.phi > Math.PI / 2 ? -1 : 1, 0);
     stage.camera.lookAt(0, 0.15, 0);
   }
   applyView();
@@ -123,7 +122,7 @@ function boot() {
     view.lastInteract = performance.now();
     if (pointers.size === 1) {
       view.theta -= dx * 0.008;
-      view.phi = Math.max(0.06, Math.min(Math.PI - 0.06, view.phi - dy * 0.006));
+      view.phi = Math.max(0.32, Math.min(2.35, view.phi - dy * 0.006));
       applyView();
     } else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
