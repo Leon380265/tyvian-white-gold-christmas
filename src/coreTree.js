@@ -393,6 +393,109 @@ function branchTiers(random) {
   return { group, tiers, rings };
 }
 
+/** 内部光粒填充：锥体体积内数千发光粒子，树芯发光有体积（老大 2026-12-15 反馈内部太空） */
+function innerParticles(random, particleScale) {
+  const count = Math.round(2800 * particleScale);
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const palette = [new THREE.Color(PALETTE.whiteGold), new THREE.Color(PALETTE.iceBlue), new THREE.Color(PALETTE.platinum)];
+  for (let i = 0; i < count; i += 1) {
+    const t = Math.pow(random(), 0.8);
+    const angle = random() * Math.PI * 2;
+    const r = radiusAt(t) * Math.sqrt(random()) * 0.92;
+    positions[i * 3] = Math.cos(angle) * r;
+    positions[i * 3 + 1] = -TREE.height / 2 + t * TREE.height;
+    positions[i * 3 + 2] = Math.sin(angle) * r;
+    const c = palette[Math.floor(random() * palette.length)];
+    const dim = 0.35 + random() * 0.65;
+    colors[i * 3] = c.r * dim;
+    colors[i * 3 + 1] = c.g * dim;
+    colors[i * 3 + 2] = c.b * dim;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return new THREE.Points(geometry, new THREE.PointsMaterial({
+    size: 0.06,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  }));
+}
+
+/** 针叶簇：沿枝叶层表面密布短针点，打破光滑轮廓 */
+function needleClusters(random, particleScale) {
+  const count = Math.round(2200 * particleScale);
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const palette = [new THREE.Color(PALETTE.platinum), new THREE.Color(PALETTE.iceBlue), new THREE.Color(0xcfe6ff)];
+  for (let i = 0; i < count; i += 1) {
+    const tier = Math.floor(random() * CORE_TREE.tierCount);
+    const tt = tier / (CORE_TREE.tierCount - 1);
+    const yBase = -TREE.height / 2 + 0.55 + tt * (TREE.height - 1.5);
+    const radius = radiusAt(0.05 + tt * 0.88) * 1.04;
+    const angle = random() * Math.PI * 2;
+    const along = 0.55 + random() * 0.5;
+    const droop = -0.3 * Math.pow(along, 2) + (random() - 0.5) * 0.22;
+    positions[i * 3] = Math.cos(angle) * radius * along + (random() - 0.5) * 0.14;
+    positions[i * 3 + 1] = yBase + droop;
+    positions[i * 3 + 2] = Math.sin(angle) * radius * along + (random() - 0.5) * 0.14;
+    const c = palette[Math.floor(random() * palette.length)];
+    const dim = 0.4 + random() * 0.6;
+    colors[i * 3] = c.r * dim;
+    colors[i * 3 + 1] = c.g * dim;
+    colors[i * 3 + 2] = c.b * dim;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return new THREE.Points(geometry, new THREE.PointsMaterial({
+    size: 0.045,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  }));
+}
+
+/** 枝叶体积壳：每层抖动锥面，锯齿轮廓+半透明深蓝银，主体不再是光滑螺旋 */
+function foliageShells(random) {
+  const geometries = [];
+  for (let tier = 0; tier < CORE_TREE.tierCount; tier += 1) {
+    const tt = tier / (CORE_TREE.tierCount - 1);
+    const y = -TREE.height / 2 + 0.55 + tt * (TREE.height - 1.5);
+    const radius = radiusAt(0.05 + tt * 0.88) * 1.02;
+    const geo = new THREE.ConeGeometry(radius, 1.35, 48, 3, true);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const jitter = 1 + (random() - 0.5) * 0.16;
+      pos.setX(i, x * jitter);
+      pos.setZ(i, z * jitter);
+      pos.setY(i, pos.getY(i) + (random() - 0.5) * 0.1);
+    }
+    geo.computeVertexNormals();
+    geo.translate(0, y - 0.15, 0);
+    geometries.push(geo);
+  }
+  return new THREE.Mesh(mergeGeometries(geometries), new THREE.MeshStandardMaterial({
+    color: 0x2a4a73,
+    emissive: PALETTE.deepBlue,
+    emissiveIntensity: 0.35,
+    transparent: true,
+    opacity: 0.34,
+    roughness: 0.9,
+    metalness: 0.1,
+    flatShading: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  }));
+}
+
 /** 悬挂装饰球 + 珠链：圣诞树的标志性挂饰，InstancedMesh 合批 */
 function ornaments(random, particleScale) {
   const group = new THREE.Group();
@@ -503,6 +606,12 @@ export function createCoreTree(particleScale = 1) {
   group.add(parts.crystals);
   const dust = stardust(sub(0x5555), particleScale);
   dust.name = 'dust';
+  parts.foliage = foliageShells(sub(0x8888));
+  group.add(parts.foliage);
+  parts.innerParticles = innerParticles(sub(0x6666), particleScale);
+  group.add(parts.innerParticles);
+  parts.needles = needleClusters(sub(0x7777), particleScale);
+  group.add(parts.needles);
   parts.dust = dust;
   group.add(dust);
 
