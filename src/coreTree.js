@@ -11,7 +11,7 @@
  * 装饰归位、五角星磁吸、音乐、复杂运镜不在本阶段。
  */
 
-import * as THREE from 'three';
+import * as THREE from '../lib/three.module.js';
 import { PALETTE, TREE, CORE_TREE, MATERIALS } from './config.js';
 
 /** 固定种子伪随机（mulberry32），保证每次渲染一致、可验收复现 */
@@ -347,11 +347,10 @@ function ornaments(random, particleScale) {
   const count = Math.round(CORE_TREE.ornamentCount * (0.6 + particleScale * 0.4));
   const balls = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 20, 14),
-    new THREE.MeshPhysicalMaterial({
-      metalness: 0.85,
-      roughness: 0.18,
-      emissive: PALETTE.iceBlue,
-      emissiveIntensity: 0.3,
+    new THREE.MeshStandardMaterial({
+      metalness: 0.35,
+      roughness: 0.3,
+      emissive: 0x222222,
     }),
     count,
   );
@@ -409,7 +408,7 @@ function glowSprite(color, scale, opacity) {
 }
 
 export function createCoreTree(particleScale = 1) {
-  const random = seededRandom(20261215);
+  const sub = (salt) => seededRandom(20261215 ^ salt);
   const group = new THREE.Group();
 
   // 3 条主螺旋：白金核心 + 冰蓝光晕
@@ -437,12 +436,12 @@ export function createCoreTree(particleScale = 1) {
     );
   }
 
-  group.add(branchTiers(random));
-  group.add(ornaments(random, particleScale));
-  group.add(connectors(random));
+  group.add(branchTiers(sub(0x1111)));
+  group.add(ornaments(sub(0x2222), particleScale));
+  group.add(connectors(sub(0x3333)));
   group.add(innerNet());
-  group.add(crystals(random, particleScale));
-  group.add(stardust(random, particleScale));
+  group.add(crystals(sub(0x4444), particleScale));
+  group.add(stardust(sub(0x5555), particleScale));
 
   // 树顶五角星 + 其柔光；starTarget 为后续磁吸动画的吸附目标坐标
   const star = createStar();
@@ -461,10 +460,12 @@ export function createCoreTree(particleScale = 1) {
   keyLight.position.set(4, 6, 6);
   const rimLight = new THREE.PointLight(PALETTE.iceBlue, 42, 30);
   rimLight.position.set(-6, 2, -4);
-  group.add(keyLight, rimLight, new THREE.AmbientLight(PALETTE.platinum, 0.55));
+  const lights = new THREE.Group();
+  lights.add(keyLight, rimLight, new THREE.AmbientLight(PALETTE.platinum, 0.55));
 
   function dispose() {
     group.traverse((node) => {
+      if (node.isInstancedMesh) node.dispose();
       node.geometry?.dispose();
       if (Array.isArray(node.material)) node.material.forEach((m) => m.dispose());
       else {
@@ -474,5 +475,5 @@ export function createCoreTree(particleScale = 1) {
     });
   }
 
-  return { group, star, starTarget, dispose };
+  return { group, lights, star, starTarget, dispose };
 }

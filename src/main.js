@@ -41,8 +41,15 @@ function boot() {
     return;
   }
 
-  const tree = createCoreTree(QUALITY[profile.qualityTier].particleScale);
-  stage.scene.add(tree.group);
+  let tree;
+  try {
+    tree = createCoreTree(QUALITY[profile.qualityTier].particleScale);
+  } catch (error) {
+    console.warn('[Tyvian] Tree build failed, showing fallback.', error);
+    showFallback();
+    return;
+  }
+  stage.scene.add(tree.group, tree.lights);
 
   let layout = stage.resize();
   window.addEventListener('resize', () => {
@@ -52,6 +59,7 @@ function boot() {
   window.addEventListener('orientationchange', () => {
     setTimeout(() => {
       layout = stage.resize();
+      applyView();
     }, 120);
   });
 
@@ -64,11 +72,10 @@ function boot() {
 
   // 减少动态效果：不自转，保持静态构图
   const rotationSpeed = profile.prefersReducedMotion || still ? 0 : BASE_ROTATION_SPEED;
-  if (viewAngle !== null) tree.group.rotation.y = viewAngle;
 
   // 观看交互（老大 2026-12-15 要求）：单指拖动旋转、双指捏合缩放、
   // 滚轮缩放、双击复位。交互时暂停自转，松手 2.5 秒后恢复。
-  const view = { zoom: 1, tilt: 0, userRotY: 0, lastInteract: 0 };
+  const view = { zoom: 1, tilt: 0, userRotY: 0, lastInteract: -Infinity };
   const pointers = new Map();
   let pinchDistance = 0;
   canvas.style.touchAction = 'none';
@@ -132,6 +139,8 @@ function boot() {
   });
 
   let rafId = 0;
+  let autoRot = viewAngle ?? 0;
+  let running = true;
   let lastTime = performance.now();
   let frames = 0;
   let fpsWindowStart = lastTime;
@@ -143,12 +152,12 @@ function boot() {
     lastTime = now;
 
     const interacting = pointers.size > 0 || now - view.lastInteract < 2500;
-    if (!interacting) tree.group.rotation.y += rotationSpeed * delta;
-    tree.group.rotation.y += view.userRotY;
-    view.userRotY = 0;
+    if (!interacting) autoRot += rotationSpeed * delta;
+    tree.group.rotation.y = autoRot + view.userRotY;
     tree.star.rotation.y -= rotationSpeed * 2.2 * delta;
 
     stage.renderer.render(stage.scene, stage.camera);
+    window.__tyvianBooted = true;
 
     if (debug) {
       frames += 1;
@@ -168,7 +177,7 @@ function boot() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       cancelAnimationFrame(rafId);
-    } else {
+    } else if (running) {
       lastTime = performance.now();
       fpsWindowStart = lastTime;
       frames = 0;
@@ -177,10 +186,20 @@ function boot() {
   });
 
   // WebGL 上下文丢失（移动端切后台/显存压力）：兜底文案接管，不白屏
+  let lostTimer = 0;
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
+    running = false;
     cancelAnimationFrame(rafId);
-    showFallback();
+    lostTimer = setTimeout(showFallback, 3000);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    clearTimeout(lostTimer);
+    canvas.hidden = false;
+    fallback.hidden = true;
+    running = true;
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(frame);
   });
 }
 

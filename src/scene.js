@@ -5,7 +5,7 @@
  * 后续阶段替换为核心树体模块时，本文件接口不变）。
  */
 
-import * as THREE from 'three';
+import * as THREE from '../lib/three.module.js';
 import { PALETTE, FRAMING, QUALITY } from './config.js';
 import { computeCameraDistance } from './framing.js';
 

@@ -8,18 +8,7 @@
   <meta name="description" content="Tyvian · White Gold Christmas — 白金冰蓝 3D 圣诞树" />
   <title>Merry Christmas · Tyvian</title>
   <link rel="stylesheet" href="./src/styles.css" />
-  <!--
-    无构建步骤：ES Modules + importmap。
-    Three.js 本地 vendored（lib/three.module.js），不依赖 CDN，
-    保证微信内置浏览器与弱网环境下核心场景优先加载。
-  -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "./lib/three.module.js"
-      }
-    }
-  </script>
+  <link rel="icon" href="data:," />
 </head>
 <body>
   <main id="stage" aria-label="白金冰蓝 3D 圣诞树">
@@ -36,6 +25,16 @@
     <div id="debug-badge" hidden></div>
   </main>
 
+  <noscript><style>#fallback{display:block !important}</style></noscript>
+  <script>
+    // 兜底看门狗：模块加载失败/老内核不支持时不黑屏（Claude 审核 K2）
+    setTimeout(function () {
+      if (!window.__tyvianBooted) {
+        document.getElementById('scene-canvas').hidden = true;
+        document.getElementById('fallback').hidden = false;
+      }
+    }, 8000);
+  </script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
