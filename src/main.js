@@ -97,6 +97,7 @@ function boot() {
   applyView();
   window.addEventListener('resize', applyView);
 
+  canvas.addEventListener('dblclick', () => { timelineT = Math.max(timelineT, 12); });
   canvas.addEventListener('pointerdown', (event) => {
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     canvas.setPointerCapture(event.pointerId);
