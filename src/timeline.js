@@ -87,18 +87,18 @@ export function createTimeline(parts, star) {
     if (parts.crystals.material) parts.crystals.material.opacity = 0.55 * smooth((orn - 0.2) / 0.8);
     parts.dust.visible = grow > 0.5;
     // 模块三五角星磁吸：15–18.5s 款款下降，18.5–19.3s 加速吸附，19.3s 精准归位点亮
-    const starT = clamp01((t - 15) / 4.3);
+    const starT = clamp01((t - 15) / 8);
     star.visible = starT > 0;
     parts.starGlow.visible = starT > 0;
     if (starT > 0) {
-      const descend = smooth(clamp01(starT / 0.81));
-      const magnet = clamp01((starT - 0.81) / 0.19);
+      const descend = smooth(clamp01(starT / 0.75));
+      const magnet = clamp01((starT - 0.75) / 0.25);
       const magnetEase = magnet * magnet * magnet;
       const y = 9.2 - descend * 2.9 - magnetEase * 0.75;
       const sway = Math.sin(starT * Math.PI * 2.2) * 0.35 * (1 - magnetEase);
       star.position.set(sway, y, Math.cos(starT * Math.PI * 1.7) * 0.22 * (1 - magnetEase));
       parts.starGlow.position.copy(star.position);
-      const ignite = clamp01((t - 19.3) / 1.2);
+      const ignite = clamp01((t - 23) / 2);
       parts.starGlow.material.opacity = 0.3 + ignite * 0.45;
       star.scale.setScalar(1 + Math.sin(ignite * Math.PI) * 0.18);
     }
