@@ -5,9 +5,9 @@
  * 后续阶段替换为核心树体模块时，本文件接口不变）。
  */
 
-import * as THREE from '../lib/three.module.js?v=20261215s';
-import { PALETTE, FRAMING, QUALITY } from './config.js?v=20261215s';
-import { computeCameraDistance } from './framing.js?v=20261215s';
+import * as THREE from '../lib/three.module.js?v=20261215t';
+import { PALETTE, FRAMING, QUALITY } from './config.js?v=20261215t';
+import { computeCameraDistance } from './framing.js?v=20261215t';
 
 /**
  * 创建舞台。WebGL 不可用时抛错，由 main.js 显示兜底文案，不让页面崩溃。
