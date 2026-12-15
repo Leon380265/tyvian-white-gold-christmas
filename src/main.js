@@ -170,7 +170,7 @@ function boot() {
     if (seekT === null && !still && !profile.prefersReducedMotion) timelineT += delta;
     timeline.apply(timelineT);
     // 标题：开场居中大字，生长中缩小移至底部，点亮后副标题淡入
-    const titleP = Math.max(0, Math.min(1, (timelineT - 1.5) / 7.5));
+    const titleP = Math.max(0, Math.min(1, (timelineT - 1.0) / 5));
     const ease = titleP * titleP * (3 - 2 * titleP);
     titleOverlay.style.justifyContent = 'flex-end';
     titleOverlay.style.paddingBottom = `${11 + (1 - ease) * 35}vh`;
@@ -198,7 +198,11 @@ function boot() {
     tree.star.rotation.y -= rotationSpeed * 2.2 * delta;
 
     stage.renderer.render(stage.scene, stage.camera);
-    window.__tyvianBooted = true;
+    if (!window.__tyvianBooted) {
+      window.__tyvianBooted = true;
+      canvas.hidden = false;
+      fallback.hidden = true;
+    }
 
     // K3 运行时降级：帧时间持续超标自动降档，滞回防抖、不回升、不改轮廓
     const frameMs = Math.min(now - frameStart, 100);

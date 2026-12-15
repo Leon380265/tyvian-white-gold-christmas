@@ -16,19 +16,12 @@ import { computeCameraDistance } from './framing.js';
  * @param {'high'|'medium'|'low'} qualityTier
  */
 export function createStage(canvas, qualityTier) {
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: qualityTier === 'high',
-      alpha: false,
-      powerPreference: 'high-performance',
-      failIfMajorPerformanceCaveat: true,
-    });
-  } catch {
-    // 弱 GPU/软件渲染：降级创建，运行时监控再降档，不直接黑屏
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false });
-  }
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: qualityTier === 'high',
+    alpha: false,
+    powerPreference: 'high-performance',
+  });
   renderer.setClearColor(PALETTE.background, 1);
   // 色彩管理：让白金/冰蓝在不同屏幕上尽量一致
   renderer.outputColorSpace = THREE.SRGBColorSpace;
