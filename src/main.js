@@ -5,11 +5,11 @@
  * 后续阶段的动画时间线、装饰、音乐、控制按钮在此挂载，不推翻本结构。
  */
 
-import { BASE_ROTATION_SPEED, QUALITY } from './config.js?v=20261215t';
-import { readDeviceProfile } from './device.js?v=20261215t';
-import { createStage } from './scene.js?v=20261215t';
-import { createCoreTree } from './coreTree.js?v=20261215t';
-import { createTimeline } from './timeline.js?v=20261215t';
+import { BASE_ROTATION_SPEED, QUALITY } from './config.js?v=20261215u';
+import { readDeviceProfile } from './device.js?v=20261215u';
+import { createStage } from './scene.js?v=20261215u';
+import { createCoreTree } from './coreTree.js?v=20261215u';
+import { createTimeline } from './timeline.js?v=20261215u';
 
 const canvas = document.getElementById('scene-canvas');
 const fallback = document.getElementById('fallback');
@@ -40,14 +40,17 @@ function ensureMusic() {
   } catch { /* 不支持时退回元素音量 */ }
   return bgMusic;
 }
-function startMusic() {
+async function startMusic(e) {
+  if (e && e.target && e.target.closest && e.target.closest('#sound-btn')) return;
   const music = ensureMusic();
-  if (music._ctx && music._ctx.state === 'suspended') music._ctx.resume();
+  if (music._ctx && music._ctx.state === 'suspended') { try { await music._ctx.resume(); } catch {} }
   if (music.paused) {
     music.play().then(() => {
-      document.getElementById('sound-btn').textContent = '♪ 关闭音乐';
-      window.removeEventListener('touchend', startMusic, true);
-      window.removeEventListener('click', startMusic, true);
+      if (!music._ctx || music._ctx.state === 'running') {
+        document.getElementById('sound-btn').textContent = '♪ 关闭音乐';
+        window.removeEventListener('touchend', startMusic, true);
+        window.removeEventListener('click', startMusic, true);
+      }
     }).catch(() => {});
   }
 }
