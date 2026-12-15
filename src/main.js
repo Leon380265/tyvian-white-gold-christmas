@@ -5,11 +5,11 @@
  * 后续阶段的动画时间线、装饰、音乐、控制按钮在此挂载，不推翻本结构。
  */
 
-import { BASE_ROTATION_SPEED, QUALITY } from './config.js?v=20261215u';
-import { readDeviceProfile } from './device.js?v=20261215u';
-import { createStage } from './scene.js?v=20261215u';
-import { createCoreTree } from './coreTree.js?v=20261215u';
-import { createTimeline } from './timeline.js?v=20261215u';
+import { BASE_ROTATION_SPEED, QUALITY } from './config.js?v=20261215v';
+import { readDeviceProfile } from './device.js?v=20261215v';
+import { createStage } from './scene.js?v=20261215v';
+import { createCoreTree } from './coreTree.js?v=20261215v';
+import { createTimeline } from './timeline.js?v=20261215v';
 
 const canvas = document.getElementById('scene-canvas');
 const fallback = document.getElementById('fallback');
@@ -29,24 +29,14 @@ function ensureMusic() {
   bgMusic = new Audio('./calm-christmas-piano.mp3');
   bgMusic.loop = true;
   bgMusic.volume = 0.2;
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = ctx.createMediaElementSource(bgMusic);
-    musicGain = ctx.createGain();
-    musicGain.gain.value = 0.35;
-    src.connect(musicGain);
-    musicGain.connect(ctx.destination);
-    bgMusic._ctx = ctx;
-  } catch { /* 不支持时退回元素音量 */ }
   return bgMusic;
 }
 async function startMusic(e) {
   if (e && e.target && e.target.closest && e.target.closest('#sound-btn')) return;
   const music = ensureMusic();
-  if (music._ctx && music._ctx.state === 'suspended') { try { await music._ctx.resume(); } catch {} }
   if (music.paused) {
     music.play().then(() => {
-      if (!music._ctx || music._ctx.state === 'running') {
+      if (true) {
         document.getElementById('sound-btn').textContent = '♪ 关闭音乐';
         window.removeEventListener('touchend', startMusic, true);
         window.removeEventListener('click', startMusic, true);
@@ -61,6 +51,12 @@ document.getElementById('sound-btn').addEventListener('click', (e) => {
   else { music.pause(); e.target.textContent = '♪ 开启音乐'; }
 });
 startMusic();
+// 微信内置浏览器官方自动播放通道
+if (window.WeixinJSBridge) {
+  window.WeixinJSBridge.invoke('getNetworkType', {}, () => startMusic());
+} else {
+  document.addEventListener('WeixinJSBridgeReady', () => startMusic(), false);
+}
 window.addEventListener('touchend', startMusic, true);
 window.addEventListener('click', startMusic, true);
 const params = new URLSearchParams(location.search);
