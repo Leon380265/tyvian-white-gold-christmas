@@ -83,9 +83,9 @@ export const MATERIALS = Object.freeze({
 
 /** 第三阶段时间线（龙娘 2026-12-15 批准，秒） */
 export const TIMELINE = Object.freeze({
-  introEnd: 4,
-  growEnd: 18,
-  formEnd: 26,
+  introEnd: 1.5,
+  growEnd: 9,
+  formEnd: 12,
   ornamentEnd: 38,
   descendEnd: 44,
   magnetEnd: 46,

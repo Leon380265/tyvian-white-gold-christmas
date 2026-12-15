@@ -170,12 +170,12 @@ function boot() {
     if (seekT === null && !still && !profile.prefersReducedMotion) timelineT += delta;
     timeline.apply(timelineT);
     // 标题：开场居中大字，生长中缩小移至底部，点亮后副标题淡入
-    const titleP = Math.max(0, Math.min(1, (timelineT - 4) / 14));
+    const titleP = Math.max(0, Math.min(1, (timelineT - 1.5) / 7.5));
     const ease = titleP * titleP * (3 - 2 * titleP);
     titleOverlay.style.justifyContent = 'flex-end';
     titleOverlay.style.paddingBottom = `${11 + (1 - ease) * 35}vh`;
     mainTitle.style.fontSize = `calc(clamp(36px,10vw,72px) * ${1 - ease * 0.45})`;
-    const subP = Math.max(0, Math.min(1, (timelineT - 18) / 6));
+    const subP = Math.max(0, Math.min(1, (timelineT - 9) / 3));
     subTitle.style.opacity = subP;
     signEl.style.opacity = subP * 0.9;
     // 细雪缓落 + 内部粒子呼吸微闪，动画更顺更活
