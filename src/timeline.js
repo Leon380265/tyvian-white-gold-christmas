@@ -71,9 +71,10 @@ export function createTimeline(parts, star) {
       const matrix = new THREE.Matrix4();
       balls.userData.targets.forEach((target, i) => {
         const local = smooth((orn - (i / balls.userData.targets.length) * 0.55) / 0.45);
-        const from = target.p.clone().multiplyScalar(2.4); from.y += 2.2;
+        const ang = i * 2.39996;
+        const from = new THREE.Vector3(Math.cos(ang) * 7.5, target.p.y + 2.6 + (i % 5) * 0.7, Math.sin(ang) * 7.5);
         const pos = from.lerp(target.p, local);
-        pos.y += Math.sin(local * Math.PI) * 0.55;
+        pos.y += Math.sin(local * Math.PI) * 0.4 - Math.sin(Math.max(0, local - 0.85) / 0.15 * Math.PI) * 0.05;
         const scale = target.size * (0.4 + local * 0.6);
         matrix.compose(pos, new THREE.Quaternion(), new THREE.Vector3(scale, scale, scale));
         balls.setMatrixAt(i, matrix);
@@ -85,8 +86,22 @@ export function createTimeline(parts, star) {
     parts.crystals.visible = orn > 0.2;
     if (parts.crystals.material) parts.crystals.material.opacity = 0.55 * smooth((orn - 0.2) / 0.8);
     parts.dust.visible = grow > 0.5;
-    star.visible = formed;
-    parts.starGlow.visible = formed;
+    // 模块三五角星磁吸：15–18.5s 款款下降，18.5–19.3s 加速吸附，19.3s 精准归位点亮
+    const starT = clamp01((t - 15) / 4.3);
+    star.visible = starT > 0;
+    parts.starGlow.visible = starT > 0;
+    if (starT > 0) {
+      const descend = smooth(clamp01(starT / 0.81));
+      const magnet = clamp01((starT - 0.81) / 0.19);
+      const magnetEase = magnet * magnet * magnet;
+      const y = 9.2 - descend * 2.9 - magnetEase * 0.75;
+      const sway = Math.sin(starT * Math.PI * 2.2) * 0.35 * (1 - magnetEase);
+      star.position.set(sway, y, Math.cos(starT * Math.PI * 1.7) * 0.22 * (1 - magnetEase));
+      parts.starGlow.position.copy(star.position);
+      const ignite = clamp01((t - 19.3) / 1.2);
+      parts.starGlow.material.opacity = 0.3 + ignite * 0.45;
+      star.scale.setScalar(1 + Math.sin(ignite * Math.PI) * 0.18);
+    }
     return { grow };
   }
   return { apply };
