@@ -5,11 +5,11 @@
  * 后续阶段的动画时间线、装饰、音乐、控制按钮在此挂载，不推翻本结构。
  */
 
-import { BASE_ROTATION_SPEED, QUALITY } from './config.js?v=20261215p';
-import { readDeviceProfile } from './device.js?v=20261215p';
-import { createStage } from './scene.js?v=20261215p';
-import { createCoreTree } from './coreTree.js?v=20261215p';
-import { createTimeline } from './timeline.js?v=20261215p';
+import { BASE_ROTATION_SPEED, QUALITY } from './config.js?v=20261215r';
+import { readDeviceProfile } from './device.js?v=20261215r';
+import { createStage } from './scene.js?v=20261215r';
+import { createCoreTree } from './coreTree.js?v=20261215r';
+import { createTimeline } from './timeline.js?v=20261215r';
 
 const canvas = document.getElementById('scene-canvas');
 const fallback = document.getElementById('fallback');
@@ -19,33 +19,16 @@ document.getElementById('pause-btn').addEventListener('click', (e) => {
   paused = !paused;
   e.target.textContent = paused ? '继续' : '暂停';
 });
-let audioCtx = null;
+let bgMusic = null;
 document.getElementById('sound-btn').addEventListener('click', (e) => {
-  if (audioCtx) {
-    if (audioCtx.state === 'running') { audioCtx.suspend(); e.target.textContent = '♪ 开启音乐'; }
-    else { audioCtx.resume(); e.target.textContent = '♪ 关闭音乐'; }
-    return;
+  if (!bgMusic) {
+    bgMusic = new Audio('./calm-christmas-piano.mp3');
+    bgMusic.loop = true;
+    bgMusic.volume = 0.35;
   }
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const master = audioCtx.createGain(); master.gain.value = 0.16; master.connect(audioCtx.destination);
-  const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
-  const chime = () => {
-    const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-    osc.type = 'sine'; osc.frequency.value = notes[Math.floor(Math.random() * notes.length)];
-    gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 2.8);
-    osc.connect(gain); gain.connect(master); osc.start(); osc.stop(audioCtx.currentTime + 3);
-    setTimeout(chime, 700 + Math.random() * 1600);
-  };
-  const pad = audioCtx.createOscillator(); const padGain = audioCtx.createGain();
-  pad.type = 'triangle'; pad.frequency.value = 130.81; padGain.gain.value = 0.05;
-  pad.connect(padGain); padGain.connect(master); pad.start();
-  chime();
-  e.target.textContent = '♪ 关闭音乐';
+  if (bgMusic.paused) { bgMusic.play(); e.target.textContent = '♪ 关闭音乐'; }
+  else { bgMusic.pause(); e.target.textContent = '♪ 开启音乐'; }
 });
-const mainTitle = document.getElementById('main-title');
-const subTitle = document.getElementById('sub-title');
-const signEl = document.getElementById('sign');
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
 // 验收截图参数：?view=front|45|side 固定视角，?still=1 静止，?quality=high|medium|low 强制档位
