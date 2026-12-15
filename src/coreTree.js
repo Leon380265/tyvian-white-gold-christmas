@@ -395,14 +395,16 @@ function branchTiers(random) {
 
 /** 内部光粒填充：锥体体积内数千发光粒子，树芯发光有体积（老大 2026-12-15 反馈内部太空） */
 function innerParticles(random, particleScale) {
-  const count = Math.round(2800 * particleScale);
+  const count = Math.round(4000 * particleScale);
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const palette = [new THREE.Color(PALETTE.whiteGold), new THREE.Color(PALETTE.iceBlue), new THREE.Color(PALETTE.platinum)];
   for (let i = 0; i < count; i += 1) {
     const t = Math.pow(random(), 0.8);
     const angle = random() * Math.PI * 2;
-    const r = radiusAt(t) * Math.sqrt(random()) * 0.92;
+    const band = random();
+    const rFrac = band < 0.55 ? Math.sqrt(random()) * 0.45 : band < 0.85 ? 0.45 + random() * 0.35 : 0.8 + random() * 0.18;
+    const r = radiusAt(t) * rFrac;
     positions[i * 3] = Math.cos(angle) * r;
     positions[i * 3 + 1] = -TREE.height / 2 + t * TREE.height;
     positions[i * 3 + 2] = Math.sin(angle) * r;
