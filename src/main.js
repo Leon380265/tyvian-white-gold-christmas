@@ -142,6 +142,7 @@ function boot() {
   let autoRot = viewAngle ?? 0;
   let running = true;
   let frameMsAvg = 16;
+  let frameJitter = 0;
   let frameStart = performance.now();
   let slowSince = 0;
   let degradeStep = 0;
@@ -165,9 +166,13 @@ function boot() {
     window.__tyvianBooted = true;
 
     // K3 运行时降级：帧时间持续超标自动降档，滞回防抖、不回升、不改轮廓
-    frameMsAvg = frameMsAvg * 0.95 + Math.min(now - frameStart, 100) * 0.05;
+    const frameMs = Math.min(now - frameStart, 100);
+    frameJitter = frameJitter * 0.9 + Math.abs(frameMs - frameMsAvg) * 0.1;
+    frameMsAvg = frameMsAvg * 0.95 + frameMs * 0.05;
     frameStart = now;
-    if (now - degradeCooldownUntil > 0 && frameMsAvg > 26 && degradeStep < 2) {
+    // 稳定 30FPS 锁帧（约33ms低抖动）不算性能不足，不触发降档
+    const locked30 = frameMsAvg > 30 && frameMsAvg < 37 && frameJitter < 4;
+    if (now - degradeCooldownUntil > 0 && frameMsAvg > 26 && !locked30 && degradeStep < 2) {
       slowSince = slowSince || now;
       if (now - slowSince > 2000) {
         degradeStep += 1;
@@ -184,8 +189,8 @@ function boot() {
         }
         if (debug) console.info('[Tyvian] auto-degrade step', degradeStep);
       }
-    } else if (frameMsAvg <= 20) {
-      slowSince = 0;
+    } else if (frameMsAvg <= 26) {
+      slowSince = 0; // 连续超标计时：回落即重置，不累计间断卡顿
     }
 
     if (debug) {
