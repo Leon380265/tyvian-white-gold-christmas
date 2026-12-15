@@ -88,6 +88,7 @@ function mergeGeometries(geometries) {
 function spiralLight(phase, turns, { coreRadius, coreColor, coreOpacity, glow }) {
   const group = new THREE.Group();
   const curve = new HelixCurve(phase, turns);
+  const parts = { group, curve, phase, turns, core: null, glow: null, outer: null };
 
   if (glow) {
     const glowMesh = new THREE.Mesh(
@@ -101,6 +102,7 @@ function spiralLight(phase, turns, { coreRadius, coreColor, coreOpacity, glow })
         toneMapped: false,
       }),
     );
+    parts.glow = glowMesh;
     group.add(glowMesh);
     const outerGlow = new THREE.Mesh(
       new THREE.TubeGeometry(curve, 300, CORE_TREE.glowTubeRadius * 1.9, 8, false),
@@ -114,6 +116,7 @@ function spiralLight(phase, turns, { coreRadius, coreColor, coreOpacity, glow })
       }),
     );
     outerGlow.name = 'outerGlow';
+    parts.outer = outerGlow;
     group.add(outerGlow);
   }
 
@@ -126,8 +129,9 @@ function spiralLight(phase, turns, { coreRadius, coreColor, coreOpacity, glow })
       toneMapped: false,
     }),
   );
+  parts.core = coreMesh;
   group.add(coreMesh);
-  return group;
+  return parts;
 }
 
 /** 局部连接线：相邻主螺旋之间的小弧线，形成交织光雕结构 */
@@ -156,9 +160,10 @@ function connectors(random) {
     mid.y += 0.12;
     mid.multiplyScalar(0.94); // 向内微收，贴合树体曲面
     const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
-    geometries.push(new THREE.TubeGeometry(curve, 24, 0.012, 6, false));
+    geometries.push({ geo: new THREE.TubeGeometry(curve, 24, 0.012, 6, false), y: (a.y + b.y) / 2 });
   }
-  return new THREE.Mesh(mergeGeometries(geometries), material);
+  geometries.sort((x, y) => x.y - y.y); // 合批后按高度排序，生长自下而上
+  return new THREE.Mesh(mergeGeometries(geometries.map((g) => g.geo)), material);
 }
 
 /** 半透明冰晶切面：少量、贴近螺旋分布，银白边缘线保证纯黑背景下可见 */
@@ -356,6 +361,7 @@ function branchTiers(random) {
   const quaternion = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const ringGeometries = [];
+  const tiers = [];
 
   for (let tier = 0; tier < CORE_TREE.tierCount; tier += 1) {
     const t = tier / (CORE_TREE.tierCount - 1); // 0=底层 1=顶层
@@ -374,6 +380,7 @@ function branchTiers(random) {
       );
       branches.setMatrixAt(i, matrix);
     }
+    tiers.push(branches);
     group.add(branches);
 
     const ringGeometry = new THREE.TorusGeometry(radius, 0.012, 6, 72);
@@ -381,8 +388,9 @@ function branchTiers(random) {
     ringGeometry.translate(0, y - 0.3, 0);
     ringGeometries.push(ringGeometry);
   }
-  group.add(new THREE.Mesh(mergeGeometries(ringGeometries), ringMaterial));
-  return group;
+  const rings = new THREE.Mesh(mergeGeometries(ringGeometries), ringMaterial);
+  group.add(rings);
+  return { group, tiers, rings };
 }
 
 /** 悬挂装饰球 + 珠链：圣诞树的标志性挂饰，InstancedMesh 合批 */
@@ -456,51 +464,64 @@ export function createCoreTree(particleScale = 1) {
   const sub = (salt) => seededRandom(20261215 ^ salt);
   const group = new THREE.Group();
 
-  // 3 条主螺旋：白金核心 + 冰蓝光晕
+  const parts = { mainSpirals: [], auxSpirals: [] };
   for (let i = 0; i < CORE_TREE.mainSpirals; i += 1) {
-    group.add(
-      spiralLight((i * Math.PI * 2) / CORE_TREE.mainSpirals, CORE_TREE.mainTurns, {
-        coreRadius: CORE_TREE.mainTubeRadius,
-        coreColor: PALETTE.whiteGold,
-        coreOpacity: MATERIALS.coreOpacity,
-        glow: true,
-      }),
-    );
+    const spiral = spiralLight((i * Math.PI * 2) / CORE_TREE.mainSpirals, CORE_TREE.mainTurns, {
+      coreRadius: CORE_TREE.mainTubeRadius,
+      coreColor: PALETTE.whiteGold,
+      coreOpacity: MATERIALS.coreOpacity,
+      glow: true,
+    });
+    parts.mainSpirals.push(spiral);
+    group.add(spiral.group);
   }
 
   // 2 条辅助细线：铂金 / 冰蓝错相，增加交错纵深
   const auxColors = [PALETTE.platinum, PALETTE.iceBlue];
   for (let i = 0; i < CORE_TREE.auxSpirals; i += 1) {
-    group.add(
-      spiralLight(Math.PI / 3 + i * Math.PI, CORE_TREE.auxTurns, {
-        coreRadius: CORE_TREE.auxTubeRadius,
-        coreColor: auxColors[i],
-        coreOpacity: MATERIALS.auxOpacity,
-        glow: false,
-      }),
-    );
+    const spiral = spiralLight(Math.PI / 3 + i * Math.PI, CORE_TREE.auxTurns, {
+      coreRadius: CORE_TREE.auxTubeRadius,
+      coreColor: auxColors[i],
+      coreOpacity: MATERIALS.auxOpacity,
+      glow: false,
+    });
+    parts.auxSpirals.push(spiral);
+    group.add(spiral.group);
   }
 
-  group.add(branchTiers(sub(0x1111)));
-  group.add(ornaments(sub(0x2222), particleScale));
-  group.add(connectors(sub(0x3333)));
-  group.add(innerNet());
-  group.add(crystals(sub(0x4444), particleScale));
+  const branches = branchTiers(sub(0x1111));
+  parts.branchTiers = branches.tiers;
+  parts.rings = branches.rings;
+  group.add(branches.group);
+  parts.ornaments = ornaments(sub(0x2222), particleScale);
+  group.add(parts.ornaments);
+  parts.connectors = connectors(sub(0x3333));
+  group.add(parts.connectors);
+  parts.net = innerNet();
+  group.add(parts.net);
+  parts.crystals = crystals(sub(0x4444), particleScale);
+  group.add(parts.crystals);
   const dust = stardust(sub(0x5555), particleScale);
   dust.name = 'dust';
+  parts.dust = dust;
   group.add(dust);
 
   // 树顶五角星 + 其柔光；starTarget 为后续磁吸动画的吸附目标坐标
   const star = createStar();
   const starGlow = glowSprite(PALETTE.whiteGold, 2.1, 0.32);
   starGlow.position.y = TREE.starY;
+  parts.starGlow = starGlow;
   group.add(starGlow, star);
   const starTarget = new THREE.Vector3(0, TREE.starY, 0);
+  parts.tipGlow = glowSprite(PALETTE.whiteGold, 0.9, 0.85);
+  parts.tipGlow.visible = false;
+  group.add(parts.tipGlow);
 
   // 底部极淡深蓝环境光晕，托住构图、不设实体底座
   const baseGlow = glowSprite(PALETTE.deepBlue, 6.4, 0.5);
   baseGlow.name = 'baseGlow';
   baseGlow.position.y = -TREE.height / 2 + 0.4;
+  parts.baseGlow = baseGlow;
   group.add(baseGlow);
 
   // 五角星与冰晶的实体材质需要光照：暖金主光 + 冰蓝轮廓光 + 微环境光
@@ -523,5 +544,5 @@ export function createCoreTree(particleScale = 1) {
     });
   }
 
-  return { group, lights, star, starTarget, dispose };
+  return { group, lights, star, starTarget, parts, dispose };
 }

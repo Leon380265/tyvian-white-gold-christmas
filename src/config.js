@@ -80,3 +80,14 @@ export const MATERIALS = Object.freeze({
   crystalOpacity: 0.22,
   netOpacity: 0.12,
 });
+
+/** 第三阶段时间线（龙娘 2026-12-15 批准，秒） */
+export const TIMELINE = Object.freeze({
+  introEnd: 4,
+  growEnd: 18,
+  formEnd: 26,
+  ornamentEnd: 38,
+  descendEnd: 44,
+  magnetEnd: 46,
+  igniteEnd: 48,
+});

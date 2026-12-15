@@ -9,6 +9,7 @@ import { BASE_ROTATION_SPEED, QUALITY } from './config.js';
 import { readDeviceProfile } from './device.js';
 import { createStage } from './scene.js';
 import { createCoreTree } from './coreTree.js';
+import { createTimeline } from './timeline.js';
 
 const canvas = document.getElementById('scene-canvas');
 const fallback = document.getElementById('fallback');
@@ -72,6 +73,11 @@ function boot() {
 
   // 减少动态效果：不自转，保持静态构图
   const rotationSpeed = profile.prefersReducedMotion || still ? 0 : BASE_ROTATION_SPEED;
+  const timeline = createTimeline(tree.parts, tree.star);
+  const seekT = params.has('t') ? Number(params.get('t')) : null;
+  let timelineT = still || profile.prefersReducedMotion ? 60 : 0;
+  if (seekT !== null && Number.isFinite(seekT)) timelineT = seekT;
+  timeline.apply(timelineT);
 
   // 观看交互（老大 2026-12-15 要求）：单指拖动旋转、双指捏合缩放、
   // 滚轮缩放、双击复位。交互时暂停自转，松手 2.5 秒后恢复。
@@ -157,6 +163,8 @@ function boot() {
     const delta = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
+    if (seekT === null && !still && !profile.prefersReducedMotion) timelineT += delta;
+    timeline.apply(timelineT);
     const interacting = pointers.size > 0 || now - view.lastInteract < 2500;
     if (!interacting) autoRot += rotationSpeed * delta;
     tree.group.rotation.y = autoRot + view.userRotY;

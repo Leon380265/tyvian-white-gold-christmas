@@ -1,0 +1,63 @@
+/**
+ * 第三阶段模块一：线条生长（龙娘批准范围）。
+ * 单一时钟、状态 = f(t) 纯函数，可 seek；后续模块在此扩展。
+ */
+import { TIMELINE } from './config.js';
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const smooth = (v) => { const x = clamp01(v); return x * x * (3 - 2 * x); };
+
+/** TubeGeometry 索引按管身排列：按进度裁剪 drawRange */
+function setTubeProgress(mesh, p) {
+  if (!mesh) return;
+  const { tubularSegments, radialSegments } = mesh.geometry.parameters;
+  const count = Math.floor(clamp01(p) * tubularSegments) * radialSegments * 6;
+  mesh.geometry.setDrawRange(0, count);
+  mesh.visible = p > 0;
+}
+
+function setIndexProgress(mesh, p) {
+  if (!mesh) return;
+  const total = mesh.geometry.index ? mesh.geometry.index.count : mesh.geometry.attributes.position.count;
+  mesh.geometry.setDrawRange(0, Math.floor(clamp01(p) * total));
+  mesh.visible = p > 0;
+}
+
+export function createTimeline(parts, star) {
+  function apply(t) {
+    // LINE_GROW 4–18s：主螺旋同步，辅线错开
+    const grow = smooth((t - TIMELINE.introEnd) / (TIMELINE.growEnd - TIMELINE.introEnd));
+    for (const spiral of parts.mainSpirals) {
+      setTubeProgress(spiral.core, grow);
+      setTubeProgress(spiral.glow, grow);
+      setTubeProgress(spiral.outer, grow);
+    }
+    parts.auxSpirals.forEach((spiral, i) => {
+      const p = smooth((t - TIMELINE.introEnd - 2 - i * 1.5) / (TIMELINE.growEnd - TIMELINE.introEnd - 2));
+      setTubeProgress(spiral.core, p);
+    });
+    // 连接线/光网随生长后段逐根、按层出现
+    setIndexProgress(parts.connectors, smooth((grow - 0.35) / 0.65));
+    const netTotal = parts.net.geometry.attributes.position.count;
+    parts.net.geometry.setDrawRange(0, Math.floor(smooth((grow - 0.25) / 0.75) * netTotal));
+    parts.net.visible = grow > 0.25;
+    // 枝叶层自下而上、层缘环同步
+    parts.branchTiers.forEach((tier, i) => {
+      tier.visible = grow > 0.15 + (i / parts.branchTiers.length) * 0.8;
+    });
+    setIndexProgress(parts.rings, smooth((grow - 0.15) / 0.85));
+    // 尖端光点跟随第一条主螺旋生长点
+    const tip = parts.mainSpirals[0].curve.getPoint(clamp01(grow));
+    parts.tipGlow.position.copy(tip);
+    parts.tipGlow.visible = grow > 0.01 && grow < 0.995;
+    // 模块一范围外元素：成形后才显现（后续模块接管动画）
+    const formed = t >= TIMELINE.growEnd;
+    parts.crystals.visible = formed;
+    parts.ornaments.visible = formed;
+    parts.dust.visible = grow > 0.5;
+    star.visible = formed;
+    parts.starGlow.visible = formed;
+    return { grow };
+  }
+  return { apply };
+}
