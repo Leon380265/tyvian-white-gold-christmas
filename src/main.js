@@ -66,6 +66,71 @@ function boot() {
   const rotationSpeed = profile.prefersReducedMotion || still ? 0 : BASE_ROTATION_SPEED;
   if (viewAngle !== null) tree.group.rotation.y = viewAngle;
 
+  // 观看交互（老大 2026-12-15 要求）：单指拖动旋转、双指捏合缩放、
+  // 滚轮缩放、双击复位。交互时暂停自转，松手 2.5 秒后恢复。
+  const view = { zoom: 1, tilt: 0, userRotY: 0, lastInteract: 0 };
+  const pointers = new Map();
+  let pinchDistance = 0;
+  canvas.style.touchAction = 'none';
+
+  function applyView() {
+    const distance = layout.distance * view.zoom;
+    stage.camera.position.set(0, 0.55 + view.tilt * distance * 0.35, distance);
+    stage.camera.lookAt(0, 0.15, 0);
+  }
+  applyView();
+  window.addEventListener('resize', applyView);
+
+  canvas.addEventListener('pointerdown', (event) => {
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    canvas.setPointerCapture(event.pointerId);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+    view.lastInteract = performance.now();
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    const prev = pointers.get(event.pointerId);
+    if (!prev) return;
+    const dx = event.clientX - prev.x;
+    const dy = event.clientY - prev.y;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    view.lastInteract = performance.now();
+    if (pointers.size === 1) {
+      view.userRotY += dx * 0.008;
+      view.tilt = Math.max(-0.6, Math.min(0.6, view.tilt + dy * 0.003));
+      applyView();
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchDistance > 0) {
+        view.zoom = Math.max(0.45, Math.min(1.9, view.zoom * (pinchDistance / dist)));
+        applyView();
+      }
+      pinchDistance = dist;
+    }
+  });
+  const endPointer = (event) => {
+    pointers.delete(event.pointerId);
+    pinchDistance = 0;
+    view.lastInteract = performance.now();
+  };
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    view.zoom = Math.max(0.45, Math.min(1.9, view.zoom * (event.deltaY > 0 ? 1.08 : 0.92)));
+    view.lastInteract = performance.now();
+    applyView();
+  }, { passive: false });
+  canvas.addEventListener('dblclick', () => {
+    view.zoom = 1;
+    view.tilt = 0;
+    view.userRotY = 0;
+    applyView();
+  });
+
   let rafId = 0;
   let lastTime = performance.now();
   let frames = 0;
@@ -77,7 +142,10 @@ function boot() {
     const delta = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
-    tree.group.rotation.y += rotationSpeed * delta;
+    const interacting = pointers.size > 0 || now - view.lastInteract < 2500;
+    if (!interacting) tree.group.rotation.y += rotationSpeed * delta;
+    tree.group.rotation.y += view.userRotY;
+    view.userRotY = 0;
     tree.star.rotation.y -= rotationSpeed * 2.2 * delta;
 
     stage.renderer.render(stage.scene, stage.camera);

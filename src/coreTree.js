@@ -230,42 +230,158 @@ function stardust(random, particleScale) {
   );
 }
 
-/** 经典五角星静态模型（白金、立体、独立坐标，磁吸动画后续阶段接入） */
+/**
+ * 切面五角星：前后各一个尖点 + 十个轮廓点，20 个三角切面。
+ * 光线在切面间明暗交替，是真立体星顶饰，不是挤出的平板贴片
+ * （老大 2026-12-15 反馈原星太假后改此结构）。
+ */
 function createStar() {
-  const shape = new THREE.Shape();
+  const rim = [];
   for (let i = 0; i < 10; i += 1) {
     const radius = i % 2 === 0 ? CORE_TREE.starOuterRadius : CORE_TREE.starInnerRadius;
     const angle = (i / 10) * Math.PI * 2 + Math.PI / 2;
-    const x = Math.cos(angle) * radius;
-    const y = Math.sin(angle) * radius;
-    if (i === 0) shape.moveTo(x, y);
-    else shape.lineTo(x, y);
+    rim.push(new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 0));
   }
-  shape.closePath();
-
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: CORE_TREE.starDepth,
-    bevelEnabled: true,
-    bevelThickness: 0.06,
-    bevelSize: 0.045,
-    bevelSegments: 2,
-  });
-  geometry.center();
+  const front = new THREE.Vector3(0, 0, CORE_TREE.starDepth / 2);
+  const back = new THREE.Vector3(0, 0, -CORE_TREE.starDepth / 2);
+  const positions = [];
+  const shades = [];
+  const bright = new THREE.Color(0xfffaf0);
+  const mid = new THREE.Color(0xe8dcc0);
+  const dark = new THREE.Color(0xbfae8d);
+  for (let i = 0; i < 10; i += 1) {
+    const a = rim[i];
+    const b = rim[(i + 1) % 10];
+    positions.push(front.x, front.y, front.z, a.x, a.y, a.z, b.x, b.y, b.z);
+    positions.push(back.x, back.y, back.z, b.x, b.y, b.z, a.x, a.y, a.z);
+    const c = i % 2 === 0 ? bright : dark;
+    shades.push(c.r, c.g, c.b, c.r, c.g, c.b, c.r, c.g, c.b);
+    shades.push(mid.r, mid.g, mid.b, mid.r, mid.g, mid.b, mid.r, mid.g, mid.b);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(shades, 3));
+  geometry.computeVertexNormals(); // 非索引几何：每切面独立法线
 
   const star = new THREE.Mesh(
     geometry,
     new THREE.MeshPhysicalMaterial({
-      color: PALETTE.platinum,
-      metalness: 0.95,
-      roughness: 0.14,
-      emissive: PALETTE.platinum,
-      emissiveIntensity: 0.32,
+      vertexColors: true,
+      metalness: 0.55,
+      roughness: 0.28,
+      emissive: PALETTE.whiteGold,
+      emissiveIntensity: 0.22,
       flatShading: true,
     }),
   );
   star.position.y = TREE.starY;
-
   return star;
+}
+
+/**
+ * 分层枝叶：9 层下垂枝弧 + 层缘微光环，给出圣诞树的层叠轮廓。
+ * 每层一条枝几何 InstancedMesh 绕圈复制，draw call 只增 9 个。
+ */
+function branchTiers(random) {
+  const group = new THREE.Group();
+  const branchCurve = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(0.76, 0.14, 0),
+    new THREE.Vector3(0.92, 0.02, 0.16),
+    new THREE.Vector3(1, -0.3, 0.3),
+  );
+  const branchGeometry = new THREE.TubeGeometry(branchCurve, 14, 0.016, 5, false);
+  const branchMaterial = new THREE.MeshBasicMaterial({
+    color: PALETTE.platinum,
+    transparent: true,
+    opacity: 0.26,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const ringMaterial = new THREE.MeshBasicMaterial({
+    color: PALETTE.iceBlue,
+    transparent: true,
+    opacity: 0.08,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const matrix = new THREE.Matrix4();
+  const quaternion = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+
+  for (let tier = 0; tier < CORE_TREE.tierCount; tier += 1) {
+    const t = tier / (CORE_TREE.tierCount - 1); // 0=底层 1=顶层
+    const y = -TREE.height / 2 + 0.55 + t * (TREE.height - 1.5);
+    const radius = radiusAt(0.05 + t * 0.88) * 1.04;
+    const count = Math.round(THREE.MathUtils.lerp(26, 12, t));
+    const branches = new THREE.InstancedMesh(branchGeometry, branchMaterial, count);
+    for (let i = 0; i < count; i += 1) {
+      const angle = (i / count) * Math.PI * 2 + tier * 0.37 + (random() - 0.5) * 0.08;
+      quaternion.setFromAxisAngle(up, -angle);
+      const droop = 0.85 + random() * 0.4;
+      matrix.compose(
+        new THREE.Vector3(0, y, 0),
+        quaternion,
+        new THREE.Vector3(radius, droop, radius),
+      );
+      branches.setMatrixAt(i, matrix);
+    }
+    group.add(branches);
+
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(radius, 0.012, 6, 72),
+      ringMaterial,
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = y - 0.3;
+    group.add(ring);
+  }
+  return group;
+}
+
+/** 悬挂装饰球 + 珠链：圣诞树的标志性挂饰，InstancedMesh 合批 */
+function ornaments(random, particleScale) {
+  const group = new THREE.Group();
+  const colors = [PALETTE.whiteGold, PALETTE.platinum, PALETTE.iceBlue, 0x6fb7ff];
+  const count = Math.round(CORE_TREE.ornamentCount * (0.6 + particleScale * 0.4));
+  const balls = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 20, 14),
+    new THREE.MeshPhysicalMaterial({
+      metalness: 0.85,
+      roughness: 0.18,
+      emissive: PALETTE.iceBlue,
+      emissiveIntensity: 0.3,
+    }),
+    count,
+  );
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < count; i += 1) {
+    const t = 0.06 + (i / count) * 0.86 + (random() - 0.5) * 0.03;
+    const phase = i * 2.39996; // 黄金角分布，绕树均匀不排队
+    const p = helixPoint(phase, 0, t, 1.02);
+    p.y -= 0.18;
+    const size = THREE.MathUtils.lerp(0.13, 0.07, t) * (0.85 + random() * 0.4);
+    matrix.compose(p, new THREE.Quaternion(), new THREE.Vector3(size, size, size));
+    balls.setMatrixAt(i, matrix);
+    balls.setColorAt(i, new THREE.Color(colors[i % colors.length]));
+  }
+  group.add(balls);
+
+  const beadCount = Math.round(CORE_TREE.beadCount * particleScale);
+  const beads = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.032, 10, 8),
+    new THREE.MeshBasicMaterial({ color: PALETTE.whiteGold, toneMapped: false }),
+    beadCount,
+  );
+  for (let i = 0; i < beadCount; i += 1) {
+    const t = i / (beadCount - 1);
+    const p = helixPoint(Math.PI / 5, CORE_TREE.mainTurns, t, 1.0);
+    matrix.compose(p, new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+    beads.setMatrixAt(i, matrix);
+  }
+  group.add(beads);
+  return group;
 }
 
 /** 柔和径向光晕贴图（程序生成，无外部素材） */
@@ -321,6 +437,8 @@ export function createCoreTree(particleScale = 1) {
     );
   }
 
+  group.add(branchTiers(random));
+  group.add(ornaments(random, particleScale));
   group.add(connectors(random));
   group.add(innerNet());
   group.add(crystals(random, particleScale));

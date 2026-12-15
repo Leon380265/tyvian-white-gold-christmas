@@ -63,9 +63,12 @@ export const CORE_TREE = Object.freeze({
   connectorCount: 26, // 局部连接线数量（克制，不破坏轮廓）
   crystalCount: 34, // 冰晶切面数量（少量，不变实心水晶树）
   dustCount: 520, // 星尘基数，按质量档缩放
-  starOuterRadius: 0.52,
-  starInnerRadius: 0.21,
-  starDepth: 0.24,
+  starOuterRadius: 0.58,
+  starInnerRadius: 0.24,
+  starDepth: 0.68, // 切面星前后尖点总厚度（非挤出平板）
+  tierCount: 9, // 枝叶层数：圣诞树分层轮廓（老大 2026-12-15 反馈补树感）
+  ornamentCount: 46, // 悬挂装饰球数量
+  beadCount: 110, // 珠链小球数量
 });
 
 /** 统一材质参数：颜色、透明度、光晕强度集中管理 */
