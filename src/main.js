@@ -5,11 +5,11 @@
  * 后续阶段的动画时间线、装饰、音乐、控制按钮在此挂载，不推翻本结构。
  */
 
-import { BASE_ROTATION_SPEED, QUALITY } from './config.js?v=20261215m';
-import { readDeviceProfile } from './device.js?v=20261215m';
-import { createStage } from './scene.js?v=20261215m';
-import { createCoreTree } from './coreTree.js?v=20261215m';
-import { createTimeline } from './timeline.js?v=20261215m';
+import { BASE_ROTATION_SPEED, QUALITY } from './config.js?v=20261215n';
+import { readDeviceProfile } from './device.js?v=20261215n';
+import { createStage } from './scene.js?v=20261215n';
+import { createCoreTree } from './coreTree.js?v=20261215n';
+import { createTimeline } from './timeline.js?v=20261215n';
 
 const canvas = document.getElementById('scene-canvas');
 const fallback = document.getElementById('fallback');
@@ -173,7 +173,7 @@ function boot() {
     const delta = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
-    if (seekT === null && !still && !profile.prefersReducedMotion) timelineT += delta;
+    if (seekT === null && !still && !paused && !profile.prefersReducedMotion) timelineT += delta;
     timeline.apply(timelineT);
     // 标题：开场居中，缩小移至左上角固定；副标题右下角淡入（老大 2026-12-15 版式）
     const titleP = Math.max(0, Math.min(1, (timelineT - 1.0) / 5));
