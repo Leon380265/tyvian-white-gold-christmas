@@ -95,5 +95,5 @@ body {
 
 #ver{position:absolute;left:10px;bottom:10px;color:rgba(255,255,255,.35);font-size:10px;pointer-events:none}
 
-#controls{position:absolute;left:14px;bottom:calc(38px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:4}
+#controls{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));opacity:.75;display:flex;gap:8px;z-index:4}
 #controls button{background:rgba(255,255,255,.08);color:#e8f1fb;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:7px 14px;font-size:12px;letter-spacing:.08em;backdrop-filter:blur(6px)}
