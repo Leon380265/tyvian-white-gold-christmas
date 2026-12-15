@@ -174,7 +174,7 @@ function boot() {
         slowSince = 0;
         degradeCooldownUntil = now + 6000;
         if (degradeStep === 1) {
-          stage.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+          stage.setPixelRatioCap(1.25);
         } else {
           tree.group.traverse((node) => {
             if (node.name === 'outerGlow' || node.name === 'dust' || node.name === 'baseGlow') {

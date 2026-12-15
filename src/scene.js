@@ -42,7 +42,7 @@ export function createStage(canvas, qualityTier) {
 
   const camera = new THREE.PerspectiveCamera(FRAMING.portrait.fov, 1, 0.1, 100);
 
-  const pixelRatioCap = QUALITY[qualityTier].pixelRatioCap;
+  let pixelRatioCap = QUALITY[qualityTier].pixelRatioCap;
 
   /** 按当前窗口尺寸重排构图（resize / 旋转屏幕时调用） */
   function resize() {
@@ -67,5 +67,10 @@ export function createStage(canvas, qualityTier) {
     renderer.dispose();
   }
 
-  return { renderer, scene, camera, resize, dispose };
+  function setPixelRatioCap(cap) {
+    pixelRatioCap = Math.min(pixelRatioCap, cap);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
+  }
+
+  return { renderer, scene, camera, resize, dispose, setPixelRatioCap };
 }
