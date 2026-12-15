@@ -51,6 +51,39 @@ class HelixCurve extends THREE.Curve {
   }
 }
 
+/** 合并同材质几何为一个 draw call（龙娘/Claude 性能要求） */
+function mergeGeometries(geometries) {
+  let vertexCount = 0;
+  let indexCount = 0;
+  for (const g of geometries) {
+    vertexCount += g.attributes.position.count;
+    indexCount += g.index ? g.index.count : g.attributes.position.count;
+  }
+  const positions = new Float32Array(vertexCount * 3);
+  const normals = new Float32Array(vertexCount * 3);
+  const indices = new Uint32Array(indexCount);
+  let vOff = 0;
+  let iOff = 0;
+  for (const g of geometries) {
+    positions.set(g.attributes.position.array, vOff * 3);
+    if (g.attributes.normal) normals.set(g.attributes.normal.array, vOff * 3);
+    if (g.index) {
+      for (let i = 0; i < g.index.count; i += 1) indices[iOff + i] = g.index.array[i] + vOff;
+      iOff += g.index.count;
+    } else {
+      for (let i = 0; i < g.attributes.position.count; i += 1) indices[iOff + i] = i + vOff;
+      iOff += g.attributes.position.count;
+    }
+    vOff += g.attributes.position.count;
+    g.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  merged.setIndex(new THREE.BufferAttribute(indices, 1));
+  return merged;
+}
+
 /** 一条螺旋光线：白金核心管 + 冰蓝光晕管（光晕不盖核心线） */
 function spiralLight(phase, turns, { coreRadius, coreColor, coreOpacity, glow }) {
   const group = new THREE.Group();
@@ -80,6 +113,7 @@ function spiralLight(phase, turns, { coreRadius, coreColor, coreOpacity, glow })
         toneMapped: false,
       }),
     );
+    outerGlow.name = 'outerGlow';
     group.add(outerGlow);
   }
 
@@ -98,7 +132,7 @@ function spiralLight(phase, turns, { coreRadius, coreColor, coreOpacity, glow })
 
 /** 局部连接线：相邻主螺旋之间的小弧线，形成交织光雕结构 */
 function connectors(random) {
-  const group = new THREE.Group();
+  const geometries = [];
   const material = new THREE.MeshBasicMaterial({
     color: PALETTE.platinum,
     transparent: true,
@@ -122,9 +156,9 @@ function connectors(random) {
     mid.y += 0.12;
     mid.multiplyScalar(0.94); // 向内微收，贴合树体曲面
     const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.012, 6, false), material));
+    geometries.push(new THREE.TubeGeometry(curve, 24, 0.012, 6, false));
   }
-  return group;
+  return new THREE.Mesh(mergeGeometries(geometries), material);
 }
 
 /** 半透明冰晶切面：少量、贴近螺旋分布，银白边缘线保证纯黑背景下可见 */
@@ -153,19 +187,31 @@ function crystals(random, particleScale) {
   });
   const edges = new THREE.EdgesGeometry(geometry);
   const group = new THREE.Group();
+  const instanced = new THREE.InstancedMesh(geometry, material, count);
+  const edgePositions = [];
+  const matrix = new THREE.Matrix4();
+  const quaternion = new THREE.Quaternion();
+  const euler = new THREE.Euler();
+  const edgePos = edges.attributes.position;
 
   for (let i = 0; i < count; i += 1) {
     const t = 0.08 + random() * 0.86;
     const phase = random() * Math.PI * 2;
-    const holder = new THREE.Group();
-    holder.add(new THREE.Mesh(geometry, material));
-    holder.add(new THREE.LineSegments(edges, edgeMaterial));
-    holder.position.copy(helixPoint(phase, CORE_TREE.mainTurns, t, 0.82 + random() * 0.22));
-    holder.rotation.set(random() * Math.PI, random() * Math.PI, random() * Math.PI);
+    const position = helixPoint(phase, CORE_TREE.mainTurns, t, 0.82 + random() * 0.22);
+    euler.set(random() * Math.PI, random() * Math.PI, random() * Math.PI);
+    quaternion.setFromEuler(euler);
     const scale = 0.42 + random() * 0.68;
-    holder.scale.set(scale, scale, scale);
-    group.add(holder);
+    matrix.compose(position, quaternion, new THREE.Vector3(scale, scale, scale));
+    instanced.setMatrixAt(i, matrix);
+    const v = new THREE.Vector3();
+    for (let j = 0; j < edgePos.count; j += 1) {
+      v.fromBufferAttribute(edgePos, j).applyMatrix4(matrix);
+      edgePositions.push(v.x, v.y, v.z);
+    }
   }
+  const edgeGeometry = new THREE.BufferGeometry();
+  edgeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(edgePositions, 3));
+  group.add(instanced, new THREE.LineSegments(edgeGeometry, edgeMaterial));
   return group;
 }
 
@@ -246,9 +292,9 @@ function createStar() {
   const back = new THREE.Vector3(0, 0, -CORE_TREE.starDepth / 2);
   const positions = [];
   const shades = [];
-  const bright = new THREE.Color(0xfffaf0);
-  const mid = new THREE.Color(0xe8dcc0);
-  const dark = new THREE.Color(0xbfae8d);
+  const bright = new THREE.Color(0xf4f8ff);
+  const mid = new THREE.Color(0xd7e2ee);
+  const dark = new THREE.Color(0x93a7bd);
   for (let i = 0; i < 10; i += 1) {
     const a = rim[i];
     const b = rim[(i + 1) % 10];
@@ -269,8 +315,8 @@ function createStar() {
       vertexColors: true,
       metalness: 0.55,
       roughness: 0.28,
-      emissive: PALETTE.whiteGold,
-      emissiveIntensity: 0.22,
+      emissive: PALETTE.platinum,
+      emissiveIntensity: 0.18,
       flatShading: true,
     }),
   );
@@ -309,6 +355,7 @@ function branchTiers(random) {
   const matrix = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
+  const ringGeometries = [];
 
   for (let tier = 0; tier < CORE_TREE.tierCount; tier += 1) {
     const t = tier / (CORE_TREE.tierCount - 1); // 0=底层 1=顶层
@@ -329,14 +376,12 @@ function branchTiers(random) {
     }
     group.add(branches);
 
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(radius, 0.012, 6, 72),
-      ringMaterial,
-    );
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = y - 0.3;
-    group.add(ring);
+    const ringGeometry = new THREE.TorusGeometry(radius, 0.012, 6, 72);
+    ringGeometry.rotateX(Math.PI / 2);
+    ringGeometry.translate(0, y - 0.3, 0);
+    ringGeometries.push(ringGeometry);
   }
+  group.add(new THREE.Mesh(mergeGeometries(ringGeometries), ringMaterial));
   return group;
 }
 
@@ -441,7 +486,9 @@ export function createCoreTree(particleScale = 1) {
   group.add(connectors(sub(0x3333)));
   group.add(innerNet());
   group.add(crystals(sub(0x4444), particleScale));
-  group.add(stardust(sub(0x5555), particleScale));
+  const dust = stardust(sub(0x5555), particleScale);
+  dust.name = 'dust';
+  group.add(dust);
 
   // 树顶五角星 + 其柔光；starTarget 为后续磁吸动画的吸附目标坐标
   const star = createStar();
@@ -452,6 +499,7 @@ export function createCoreTree(particleScale = 1) {
 
   // 底部极淡深蓝环境光晕，托住构图、不设实体底座
   const baseGlow = glowSprite(PALETTE.deepBlue, 6.4, 0.5);
+  baseGlow.name = 'baseGlow';
   baseGlow.position.y = -TREE.height / 2 + 0.4;
   group.add(baseGlow);
 

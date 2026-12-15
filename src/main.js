@@ -141,6 +141,11 @@ function boot() {
   let rafId = 0;
   let autoRot = viewAngle ?? 0;
   let running = true;
+  let frameMsAvg = 16;
+  let frameStart = performance.now();
+  let slowSince = 0;
+  let degradeStep = 0;
+  let degradeCooldownUntil = 0;
   let lastTime = performance.now();
   let frames = 0;
   let fpsWindowStart = lastTime;
@@ -158,6 +163,30 @@ function boot() {
 
     stage.renderer.render(stage.scene, stage.camera);
     window.__tyvianBooted = true;
+
+    // K3 运行时降级：帧时间持续超标自动降档，滞回防抖、不回升、不改轮廓
+    frameMsAvg = frameMsAvg * 0.95 + Math.min(now - frameStart, 100) * 0.05;
+    frameStart = now;
+    if (now - degradeCooldownUntil > 0 && frameMsAvg > 26 && degradeStep < 2) {
+      slowSince = slowSince || now;
+      if (now - slowSince > 2000) {
+        degradeStep += 1;
+        slowSince = 0;
+        degradeCooldownUntil = now + 6000;
+        if (degradeStep === 1) {
+          stage.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+        } else {
+          tree.group.traverse((node) => {
+            if (node.name === 'outerGlow' || node.name === 'dust' || node.name === 'baseGlow') {
+              node.visible = false;
+            }
+          });
+        }
+        if (debug) console.info('[Tyvian] auto-degrade step', degradeStep);
+      }
+    } else if (frameMsAvg <= 20) {
+      slowSince = 0;
+    }
 
     if (debug) {
       frames += 1;

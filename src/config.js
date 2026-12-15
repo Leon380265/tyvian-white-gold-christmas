@@ -65,7 +65,7 @@ export const CORE_TREE = Object.freeze({
   dustCount: 520, // 星尘基数，按质量档缩放
   starOuterRadius: 0.58,
   starInnerRadius: 0.24,
-  starDepth: 0.68, // 切面星前后尖点总厚度（非挤出平板）
+  starDepth: 0.5, // 切面星前后尖点总厚度（非挤出平板）
   tierCount: 9, // 枝叶层数：圣诞树分层轮廓（老大 2026-12-15 反馈补树感）
   ornamentCount: 46, // 悬挂装饰球数量
   beadCount: 110, // 珠链小球数量
