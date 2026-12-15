@@ -297,9 +297,9 @@ function createStar() {
   const back = new THREE.Vector3(0, 0, -CORE_TREE.starDepth / 2);
   const positions = [];
   const shades = [];
-  const bright = new THREE.Color(0xfff6dd);
-  const mid = new THREE.Color(0xf5e7c8);
-  const dark = new THREE.Color(0xd9bd8a);
+  const bright = new THREE.Color(0xfffdf4);
+  const mid = new THREE.Color(0xffe9b8);
+  const dark = new THREE.Color(0xffcf7d);
   for (let i = 0; i < 10; i += 1) {
     const a = rim[i];
     const b = rim[(i + 1) % 10];
@@ -318,10 +318,10 @@ function createStar() {
     geometry,
     new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      metalness: 0.55,
-      roughness: 0.28,
+      metalness: 0.15,
+      roughness: 0.35,
       emissive: PALETTE.whiteGold,
-      emissiveIntensity: 0.38,
+      emissiveIntensity: 1.1,
       flatShading: true,
     }),
   );

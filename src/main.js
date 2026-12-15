@@ -84,14 +84,21 @@ function boot() {
 
   // 观看交互（老大 2026-12-15 要求）：单指拖动旋转、双指捏合缩放、
   // 滚轮缩放、双击复位。交互时暂停自转，松手 2.5 秒后恢复。
-  const view = { zoom: 1, tilt: 0, userRotY: 0, lastInteract: -Infinity };
+  const view = { zoom: 1, theta: 0, phi: Math.PI / 2 - 0.04, lastInteract: -Infinity };
   const pointers = new Map();
   let pinchDistance = 0;
   canvas.style.touchAction = 'none';
 
   function applyView() {
+    // 真 360° 轨道：左右绕圈 + 上下从树顶看到树底（老大 2026-12-15 要求）
     const distance = layout.distance * view.zoom;
-    stage.camera.position.set(0, 0.55 + view.tilt * distance * 0.35, distance);
+    const sinPhi = Math.sin(view.phi);
+    stage.camera.position.set(
+      distance * sinPhi * Math.sin(view.theta),
+      0.15 + distance * Math.cos(view.phi),
+      distance * sinPhi * Math.cos(view.theta),
+    );
+    stage.camera.up.set(0, view.phi > Math.PI / 2 ? -1 : 1, 0);
     stage.camera.lookAt(0, 0.15, 0);
   }
   applyView();
@@ -115,8 +122,8 @@ function boot() {
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     view.lastInteract = performance.now();
     if (pointers.size === 1) {
-      view.userRotY += dx * 0.008;
-      view.tilt = Math.max(-0.6, Math.min(0.6, view.tilt + dy * 0.003));
+      view.theta -= dx * 0.008;
+      view.phi = Math.max(0.06, Math.min(Math.PI - 0.06, view.phi - dy * 0.006));
       applyView();
     } else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
@@ -143,8 +150,8 @@ function boot() {
   }, { passive: false });
   canvas.addEventListener('dblclick', () => {
     view.zoom = 1;
-    view.tilt = 0;
-    view.userRotY = 0;
+    view.theta = 0;
+    view.phi = Math.PI / 2 - 0.04;
     applyView();
   });
 
@@ -194,8 +201,7 @@ function boot() {
       tree.parts.starGlow.material.opacity = 0.3 + Math.sin(now / 1100) * 0.07;
     }
     const interacting = pointers.size > 0 || now - view.lastInteract < 2500;
-    if (!interacting) autoRot += rotationSpeed * delta;
-    tree.group.rotation.y = autoRot + view.userRotY;
+    if (!interacting) { view.theta += rotationSpeed * delta; applyView(); }
     tree.star.rotation.y -= rotationSpeed * 2.2 * delta;
 
     stage.renderer.render(stage.scene, stage.camera);
