@@ -393,12 +393,46 @@ function branchTiers(random) {
   return { group, tiers, rings };
 }
 
+/** 二级侧枝：每层主枝两侧分叉，InstancedMesh 一批 */
+function sideBranches(random) {
+  const curve = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(0.3, 0.08, 0),
+    new THREE.Vector3(0.62, 0.0, 0.18),
+    new THREE.Vector3(0.88, -0.34, 0.34),
+  );
+  const geometry = new THREE.TubeGeometry(curve, 10, 0.01, 5, false);
+  const material = new THREE.MeshBasicMaterial({
+    color: PALETTE.platinum, transparent: true, opacity: 0.4,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+  });
+  const perTier = 22;
+  const instanced = new THREE.InstancedMesh(geometry, material, perTier * CORE_TREE.tierCount);
+  const matrix = new THREE.Matrix4();
+  const quaternion = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  let idx = 0;
+  for (let tier = 0; tier < CORE_TREE.tierCount; tier += 1) {
+    const tt = tier / (CORE_TREE.tierCount - 1);
+    const y = -TREE.height / 2 + 0.55 + tt * (TREE.height - 1.5);
+    const radius = radiusAt(0.05 + tt * 0.88) * 1.04;
+    for (let i = 0; i < perTier; i += 1) {
+      const angle = (i / perTier) * Math.PI * 2 + tier * 0.37 + (i % 2 ? 0.32 : -0.32) + (random() - 0.5) * 0.1;
+      quaternion.setFromAxisAngle(up, -angle);
+      const droop = 0.8 + random() * 0.45;
+      matrix.compose(new THREE.Vector3(0, y, 0), quaternion, new THREE.Vector3(radius, droop, radius));
+      instanced.setMatrixAt(idx, matrix);
+      idx += 1;
+    }
+  }
+  return instanced;
+}
+
 /** 内部光粒填充：锥体体积内数千发光粒子，树芯发光有体积（老大 2026-12-15 反馈内部太空） */
 function innerParticles(random, particleScale) {
   const count = Math.round(4000 * particleScale);
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
-  const palette = [new THREE.Color(PALETTE.whiteGold), new THREE.Color(PALETTE.iceBlue), new THREE.Color(PALETTE.platinum)];
+  const palette = [new THREE.Color(PALETTE.platinum), new THREE.Color(PALETTE.iceBlue), new THREE.Color(PALETTE.whiteGold)];
   for (let i = 0; i < count; i += 1) {
     const t = Math.pow(random(), 0.8);
     const angle = random() * Math.PI * 2;
@@ -408,15 +442,23 @@ function innerParticles(random, particleScale) {
     positions[i * 3] = Math.cos(angle) * r;
     positions[i * 3 + 1] = -TREE.height / 2 + t * TREE.height;
     positions[i * 3 + 2] = Math.sin(angle) * r;
-    const c = palette[Math.floor(random() * palette.length)];
+    const cw = random();
+    const c = palette[cw < 0.55 ? 0 : cw < 0.85 ? 1 : 2];
     const dim = 0.35 + random() * 0.65;
     colors[i * 3] = c.r * dim;
     colors[i * 3 + 1] = c.g * dim;
     colors[i * 3 + 2] = c.b * dim;
   }
+  const order = [...Array(count).keys()].sort((a, b) => positions[a * 3 + 1] - positions[b * 3 + 1]);
+  const sortedPos = new Float32Array(count * 3);
+  const sortedCol = new Float32Array(count * 3);
+  order.forEach((src, dst) => {
+    sortedPos.set(positions.subarray(src * 3, src * 3 + 3), dst * 3);
+    sortedCol.set(colors.subarray(src * 3, src * 3 + 3), dst * 3);
+  });
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('position', new THREE.BufferAttribute(sortedPos, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(sortedCol, 3));
   return new THREE.Points(geometry, new THREE.PointsMaterial({
     size: 0.06,
     vertexColors: true,
@@ -500,7 +542,7 @@ function foliageShells(random) {
 
 /** 细雪：全屏缓落雪花，循环下落（老大 2026-12-15 要求） */
 function snowfall(random, particleScale) {
-  const count = Math.round(900 * particleScale);
+  const count = Math.round(1400 * particleScale);
   const positions = new Float32Array(count * 3);
   for (let i = 0; i < count; i += 1) {
     positions[i * 3] = (random() - 0.5) * 16;
@@ -511,9 +553,9 @@ function snowfall(random, particleScale) {
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   const snow = new THREE.Points(geometry, new THREE.PointsMaterial({
     color: 0xffffff,
-    size: 0.055,
+    size: 0.09,
     transparent: true,
-    opacity: 0.75,
+    opacity: 0.95,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   }));
@@ -631,6 +673,8 @@ export function createCoreTree(particleScale = 1) {
   group.add(parts.crystals);
   const dust = stardust(sub(0x5555), particleScale);
   dust.name = 'dust';
+  parts.sideBranches = sideBranches(sub(0xaaaa));
+  group.add(parts.sideBranches);
   parts.foliage = foliageShells(sub(0x8888));
   group.add(parts.foliage);
   parts.innerParticles = innerParticles(sub(0x6666), particleScale);

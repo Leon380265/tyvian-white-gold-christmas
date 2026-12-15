@@ -81,3 +81,9 @@ body {
   background: rgba(0, 0, 0, 0.45);
   pointer-events: none;
 }
+
+#title-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font-family:"Playfair Display",Didot,Georgia,serif;text-align:center;padding:24px;transition:none}
+#main-title{font-size:clamp(36px,10vw,72px);letter-spacing:.04em;color:#f5e7c8;text-shadow:0 0 24px rgba(245,231,200,.45)}
+#sub-title{margin-top:10px;font-size:clamp(11px,2.9vw,17px);max-width:92vw;color:#dfe9f5;opacity:0}
+#sign{margin-top:8px;font-size:12px;letter-spacing:.18em;color:#aebdd0;opacity:0}
+#hint{position:absolute;left:0;right:0;bottom:18px;text-align:center;color:rgba(223,233,245,.55);font-size:12px;pointer-events:none;letter-spacing:.1em}

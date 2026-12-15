@@ -51,6 +51,16 @@ export function createTimeline(parts, star) {
     parts.tipGlow.position.copy(tip);
     parts.tipGlow.visible = grow > 0.01 && grow < 0.995;
     // 模块一范围外元素：成形后才显现（后续模块接管动画）
+    // 枝叶体积/针叶/树芯粒子同步生长：自下而上逐层点亮
+    parts.foliage.visible = grow > 0.1;
+    parts.foliage.material.opacity = 0.34 * smooth((grow - 0.1) / 0.9);
+    parts.sideBranches.visible = grow > 0.2;
+    const needleTotal = parts.needles.geometry.attributes.position.count;
+    parts.needles.geometry.setDrawRange(0, Math.floor(smooth((grow - 0.15) / 0.85) * needleTotal));
+    parts.needles.visible = grow > 0.15;
+    const innerTotal = parts.innerParticles.geometry.attributes.position.count;
+    parts.innerParticles.geometry.setDrawRange(0, Math.floor(smooth((grow - 0.05) / 0.95) * innerTotal));
+    parts.innerParticles.visible = grow > 0.05;
     const formed = t >= TIMELINE.growEnd;
     parts.crystals.visible = formed;
     parts.ornaments.visible = formed;
