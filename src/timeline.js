@@ -2,8 +2,8 @@
  * 第三阶段模块一：线条生长（龙娘批准范围）。
  * 单一时钟、状态 = f(t) 纯函数，可 seek；后续模块在此扩展。
  */
-import * as THREE from '../lib/three.module.js?v=20261215l';
-import { TIMELINE } from './config.js?v=20261215l';
+import * as THREE from '../lib/three.module.js?v=20261215m';
+import { TIMELINE } from './config.js?v=20261215m';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (v) => { const x = clamp01(v); return x * x * (3 - 2 * x); };
@@ -87,7 +87,7 @@ export function createTimeline(parts, star) {
     if (parts.crystals.material) parts.crystals.material.opacity = 0.55 * smooth((orn - 0.2) / 0.8);
     parts.dust.visible = grow > 0.5;
     // 模块三五角星磁吸：15–18.5s 款款下降，18.5–19.3s 加速吸附，19.3s 精准归位点亮
-    const starT = clamp01((t - 15) / 8);
+    const starT = clamp01((t - 14) / 5.5);
     star.visible = starT > 0;
     parts.starGlow.visible = starT > 0;
     if (starT > 0) {
@@ -98,7 +98,7 @@ export function createTimeline(parts, star) {
       const sway = Math.sin(starT * Math.PI * 2.2) * 0.35 * (1 - magnetEase);
       star.position.set(sway, y, Math.cos(starT * Math.PI * 1.7) * 0.22 * (1 - magnetEase));
       parts.starGlow.position.copy(star.position);
-      const ignite = clamp01((t - 23) / 2);
+      const ignite = clamp01((t - 19.5) / 1.5);
       parts.starGlow.material.opacity = 0.3 + ignite * 0.45;
       star.scale.setScalar(1 + Math.sin(ignite * Math.PI) * 0.18);
     }
