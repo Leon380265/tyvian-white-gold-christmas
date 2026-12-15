@@ -14,7 +14,6 @@ import { createTimeline } from './timeline.js';
 const canvas = document.getElementById('scene-canvas');
 const fallback = document.getElementById('fallback');
 const debugBadge = document.getElementById('debug-badge');
-const titleOverlay = document.getElementById('title-overlay');
 const mainTitle = document.getElementById('main-title');
 const subTitle = document.getElementById('sub-title');
 const signEl = document.getElementById('sign');
@@ -169,12 +168,13 @@ function boot() {
 
     if (seekT === null && !still && !profile.prefersReducedMotion) timelineT += delta;
     timeline.apply(timelineT);
-    // 标题：开场居中大字，生长中缩小移至底部，点亮后副标题淡入
+    // 标题：开场居中，缩小移至左上角固定；副标题右下角淡入（老大 2026-12-15 版式）
     const titleP = Math.max(0, Math.min(1, (timelineT - 1.0) / 5));
     const ease = titleP * titleP * (3 - 2 * titleP);
-    titleOverlay.style.justifyContent = 'flex-end';
-    titleOverlay.style.paddingBottom = `${11 + (1 - ease) * 35}vh`;
-    mainTitle.style.fontSize = `calc(clamp(36px,10vw,72px) * ${1 - ease * 0.45})`;
+    mainTitle.style.left = `${50 - ease * 50}%`;
+    mainTitle.style.top = `${46 - ease * 46}%`;
+    mainTitle.style.transform = `translate(${-50 + ease * 50}%, ${-50 + ease * 50}%) translate(${ease * 18}px, ${ease * 16}px)`;
+    mainTitle.style.fontSize = `calc(clamp(36px,10vw,72px) * ${1 - ease * 0.55})`;
     const subP = Math.max(0, Math.min(1, (timelineT - 9) / 3));
     subTitle.style.opacity = subP;
     signEl.style.opacity = subP * 0.9;

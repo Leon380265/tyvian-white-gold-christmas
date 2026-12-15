@@ -87,3 +87,8 @@ body {
 #sub-title{margin-top:10px;font-size:clamp(11px,2.9vw,17px);max-width:92vw;color:#dfe9f5;opacity:0}
 #sign{margin-top:8px;font-size:12px;letter-spacing:.18em;color:#aebdd0;opacity:0}
 #hint{position:absolute;left:0;right:0;bottom:18px;text-align:center;color:rgba(223,233,245,.55);font-size:12px;pointer-events:none;letter-spacing:.1em}
+
+#main-title{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);pointer-events:none;font-family:"Playfair Display",Didot,Georgia,serif;white-space:nowrap;z-index:3}
+#corner-text{position:absolute;right:14px;bottom:44px;text-align:right;pointer-events:none;font-family:"Playfair Display",Didot,Georgia,serif;max-width:78vw;z-index:3}
+#corner-text #sub-title{margin:0;font-size:clamp(10px,2.6vw,15px)}
+#corner-text #sign{margin-top:6px}
