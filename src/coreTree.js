@@ -69,6 +69,18 @@ function spiralLight(phase, turns, { coreRadius, coreColor, coreOpacity, glow })
       }),
     );
     group.add(glowMesh);
+    const outerGlow = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 300, CORE_TREE.glowTubeRadius * 1.9, 8, false),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.iceBlue,
+        transparent: true,
+        opacity: 0.06,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    group.add(outerGlow);
   }
 
   const coreMesh = new THREE.Mesh(
@@ -115,37 +127,46 @@ function connectors(random) {
   return group;
 }
 
-/** 半透明冰晶切面：少量、贴近螺旋分布，不覆盖整树 */
+/** 半透明冰晶切面：少量、贴近螺旋分布，银白边缘线保证纯黑背景下可见 */
 function crystals(random, particleScale) {
   const count = Math.max(10, Math.round(CORE_TREE.crystalCount * (0.5 + particleScale / 2)));
   const geometry = new THREE.OctahedronGeometry(0.16, 0);
   geometry.scale(1, 1.9, 0.42); // 拉长压扁成冰晶切面
   const material = new THREE.MeshPhysicalMaterial({
-    color: 0xcfe9ff,
+    color: 0xeaf6ff,
     emissive: PALETTE.iceBlue,
-    emissiveIntensity: 0.35,
+    emissiveIntensity: 0.65,
     transparent: true,
     opacity: MATERIALS.crystalOpacity,
-    roughness: 0.12,
-    metalness: 0.1,
+    roughness: 0.08,
+    metalness: 0.05,
     flatShading: true,
     depthWrite: false,
   });
-  const mesh = new THREE.InstancedMesh(geometry, material, count);
-  const dummy = new THREE.Object3D();
+  const edgeMaterial = new THREE.LineBasicMaterial({
+    color: PALETTE.platinum,
+    transparent: true,
+    opacity: 0.32,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const edges = new THREE.EdgesGeometry(geometry);
+  const group = new THREE.Group();
 
   for (let i = 0; i < count; i += 1) {
     const t = 0.08 + random() * 0.86;
     const phase = random() * Math.PI * 2;
-    const p = helixPoint(phase, CORE_TREE.mainTurns, t, 0.82 + random() * 0.22);
-    dummy.position.copy(p);
-    dummy.rotation.set(random() * Math.PI, random() * Math.PI, random() * Math.PI);
-    const s = 0.55 + random() * 0.9;
-    dummy.scale.set(s, s, s);
-    dummy.updateMatrix();
-    mesh.setMatrixAt(i, dummy.matrix);
+    const holder = new THREE.Group();
+    holder.add(new THREE.Mesh(geometry, material));
+    holder.add(new THREE.LineSegments(edges, edgeMaterial));
+    holder.position.copy(helixPoint(phase, CORE_TREE.mainTurns, t, 0.82 + random() * 0.22));
+    holder.rotation.set(random() * Math.PI, random() * Math.PI, random() * Math.PI);
+    const scale = 0.42 + random() * 0.68;
+    holder.scale.set(scale, scale, scale);
+    group.add(holder);
   }
-  return mesh;
+  return group;
 }
 
 /** 稀疏内部光网：内层三螺旋节点互连，只作纵深暗示 */
@@ -158,6 +179,10 @@ function innerNet() {
     return helixPoint((strand * Math.PI * 2) / strands, CORE_TREE.mainTurns, t, 0.52);
   };
   for (let level = 0; level < levels - 1; level += 1) {
+    const t = level / (levels - 1);
+    // 底部减密防杂乱，中部保留交错，顶部逐渐收束
+    if (t < 0.3 && level % 3 !== 0) continue;
+    if (t > 0.8 && level % 2 !== 0) continue;
     for (let strand = 0; strand < strands; strand += 1) {
       const a = nodeAt(strand, level);
       const b = nodeAt((strand + 1) % strands, level + 1);
@@ -221,8 +246,8 @@ function createStar() {
   const geometry = new THREE.ExtrudeGeometry(shape, {
     depth: CORE_TREE.starDepth,
     bevelEnabled: true,
-    bevelThickness: 0.035,
-    bevelSize: 0.03,
+    bevelThickness: 0.06,
+    bevelSize: 0.045,
     bevelSegments: 2,
   });
   geometry.center();
@@ -230,15 +255,16 @@ function createStar() {
   const star = new THREE.Mesh(
     geometry,
     new THREE.MeshPhysicalMaterial({
-      color: PALETTE.whiteGold,
-      metalness: 0.85,
-      roughness: 0.22,
-      emissive: PALETTE.whiteGold,
-      emissiveIntensity: 0.5,
+      color: PALETTE.platinum,
+      metalness: 0.95,
+      roughness: 0.14,
+      emissive: PALETTE.platinum,
+      emissiveIntensity: 0.32,
       flatShading: true,
     }),
   );
   star.position.y = TREE.starY;
+
   return star;
 }
 

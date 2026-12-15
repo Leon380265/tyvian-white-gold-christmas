@@ -65,7 +65,7 @@ export const CORE_TREE = Object.freeze({
   dustCount: 520, // 星尘基数，按质量档缩放
   starOuterRadius: 0.52,
   starInnerRadius: 0.21,
-  starDepth: 0.14,
+  starDepth: 0.24,
 });
 
 /** 统一材质参数：颜色、透明度、光晕强度集中管理 */
